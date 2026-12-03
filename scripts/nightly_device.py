@@ -4,6 +4,7 @@ import argparse
 import gc
 import hashlib
 import json
+import math
 import os
 import sys
 import time
@@ -11,6 +12,16 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "nightly_support"))
+
+
+def weekly_work(op):
+    try:
+        flops, moved = op.eval_roofline()
+        if not all(isinstance(v, (int, float)) and v >= 0 and math.isfinite(v) for v in (flops, moved)):
+            raise ValueError("invalid roofline counts")
+        return dict(flops=flops, bytes=moved)
+    except Exception as exc:
+        return dict(flops=None, bytes=None, reason=f"{type(exc).__name__}: {exc}")
 
 
 def registered_ascend_ops(registered):
@@ -188,6 +199,10 @@ def main(argv=None):
                         Request(impl.run, args, impl.reset, preserve_inputs=True), case.inputs
                     )
                     correctness = checks["tileops"]["correctness"]
+                if os.environ.get("ASCEND950_WEEKLY_REPORT") == "true":
+                    # Metadata-dependent roofline counters are bound by the call just measured.
+                    # Read them after profiling, with the same op instance and inputs.
+                    row["weekly_work"] = weekly_work(op)
                 measurement.update(warmup=3, repeats=15, flush_bytes=1 << 30)
                 row.update(
                     status="passed",

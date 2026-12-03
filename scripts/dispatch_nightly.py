@@ -17,6 +17,14 @@ def eligible(now):
     return local.hour == 2 and local.minute < 15
 
 
+def dispatch_payload(value):
+    payload = {'ref': 'main'}
+    # Thursday night's scheduled run starts on Friday at 02:00 Shanghai.
+    if value.astimezone(ZoneInfo('Asia/Shanghai')).weekday() == 4:
+        payload['inputs'] = {'weekly_report': 'true'}
+    return payload
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--dry-run', action='store_true')
@@ -60,7 +68,7 @@ def main():
         # Persist before POST: an ambiguous network failure must not create duplicates.
         record = {'at': now.isoformat(), 'status': 'sending'}
         marker.write_text(json.dumps(record))
-        api(f'/actions/workflows/{WORKFLOW}/dispatches', {'ref': 'main'})
+        api(f'/actions/workflows/{WORKFLOW}/dispatches', dispatch_payload(now))
         record['status'] = 'dispatched'
         marker.write_text(json.dumps(record))
         print('Nightly dispatched for 02:00 Shanghai')
