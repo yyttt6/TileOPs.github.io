@@ -102,6 +102,12 @@ def descriptor(case):
         shapes.append([t["shape"] for t in v] if isinstance(v, list) else v["shape"] if v else None)
     params = normalize(case.params)
     shapes.extend(params[k] for k in call.signature.params if k in params)
+    # Factory operators such as Alibi have scalar arguments and only an output tensor.
+    if not dtypes:
+        for name in call.signature.outputs:
+            value = tensor_descriptor(call.tensors.get(name))
+            tensors = value if isinstance(value, list) else [value]
+            dtypes.extend(t["dtype"] for t in tensors if t)
     # Index tensors often precede the data tensor (e.g. embedding). Preserve all operand dtypes too.
     dtype = next(
         (d for d in dtypes if d.startswith(("float", "bfloat", "complex"))),

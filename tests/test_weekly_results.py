@@ -71,3 +71,14 @@ def test_work_counts_use_bound_op():
 
     assert weekly_work(Op()) == {"flops": 32000, "bytes": 1600}
     assert weekly_work(object())["flops"] is None
+
+
+def test_no_tensor_input_uses_the_declared_output_dtype():
+    from types import SimpleNamespace
+
+    from weekly_results import descriptor
+
+    signature = SimpleNamespace(inputs=[], outputs=["output"], params=["out_dtype"])
+    call = SimpleNamespace(signature=signature, tensors={"output": ([32, 16], "bfloat16")})
+    dtype, inputs, _, _ = descriptor(SimpleNamespace(_call=call, params={"out_dtype": "bfloat16"}))
+    assert dtype == "bfloat16" and inputs == {}
