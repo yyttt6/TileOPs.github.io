@@ -9,6 +9,10 @@ on:
         description: "Comma-separated operators for a bounded migration validation; all for nightly"
         default: all
         type: string
+      weekly_report:
+        description: "Also export the Thursday-night interchange bundle for a full nightly"
+        type: boolean
+        default: false
       validate_sources_only:
         description: "Validate contracts and source delivery without initializing the NPU"
         type: boolean
@@ -96,6 +100,8 @@ jobs:
           retention-days: 7
 
   benchmark:
+    outputs:
+      weekly_artifact: ${{ steps.weekly-upload.outputs.artifact-id }}
     needs: contracts
     if: github.repository == 'yyttt6/TileOPs.github.io' && github.ref == 'refs/heads/main'
     runs-on: [self-hosted, linux, ARM64, ascend950-production, ascend950-server2]
@@ -193,6 +199,7 @@ jobs:
         env:
           RESUME_RUN_ID: ${{ inputs.resume_run_id }}
           NIGHTLY_OPERATORS: ${{ inputs.operators || 'all' }}
+          ASCEND950_WEEKLY_REPORT: ${{ inputs.weekly_report && (inputs.operators || 'all') == 'all' && 'true' || 'false' }}
         run: |
           set -eo pipefail
           mkdir -p /opt/tileops-ci/nightly-server2-20261103/evidence
@@ -247,6 +254,44 @@ jobs:
             /opt/tileops-ci/nightly-server2-20261103/evidence/official-950-${{ github.run_id }}-${{ github.run_attempt }}-cache.json
           retention-days: 90
           if-no-files-found: error
+
+      - name: Export weekly interchange report on CPU
+        id: weekly-export
+        if: always() && !cancelled() && inputs.weekly_report && (inputs.operators || 'all') == 'all' && !inputs.validate_sources_only && inputs.publish_snapshot_run_id == ''
+        continue-on-error: true
+        working-directory: ${{ runner.temp }}/nightly-v010-source-${{ github.run_id }}-${{ github.run_attempt }}
+        env:
+          TORCH_DEVICE_BACKEND_AUTOLOAD: '0'
+        run: |
+          set -euo pipefail
+          source /opt/tileops-ci/server2-20261030/config/toolchain-v1.env.sh
+          root=/opt/tileops-ci/nightly-server2-20261103/evidence
+          id="official-950-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          "$RUNNER_TEMP/python-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}/bin/python" scripts/weekly_results.py \
+            --evidence "$root/$id" --toolchain "$root/$id-preflight.json" --source measured-tileops \
+            --baseline data/baseline-cache --output "$RUNNER_TEMP/weekly-$id" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"
+      - name: Upload weekly interchange archive
+        id: weekly-upload
+        if: always() && steps.weekly-export.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: ascend950-weekly-results
+          path: ${{ runner.temp }}/weekly-official-950-${{ github.run_id }}-${{ github.run_attempt }}/*.tar.gz
+          overwrite: true
+          retention-days: 90
+          if-no-files-found: error
+
+  weekly-delivery:
+    needs: benchmark
+    if: always() && !cancelled() && inputs.weekly_report && (inputs.operators || 'all') == 'all' && !inputs.validate_sources_only && inputs.publish_snapshot_run_id == ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify weekly artifact delivery
+        env:
+          ARTIFACT_ID: ${{ needs.benchmark.outputs.weekly_artifact }}
+        run: test -n "$ARTIFACT_ID"
 
   publish:
     if: inputs.validate_sources_only != true
