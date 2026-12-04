@@ -32,7 +32,7 @@ git switch -c feat/ascend/my-op
 register_kernel_type("FFTC2CFwdOp", "ascend", AscendFFTC2CKernel)
 ```
 
-如果新 Op 完全由已有 Op 组合实现，可照同族组合类声明 `delegate_types`。所有依赖都能在 Ascend 上运行后，nightly 会将该组合纳入覆盖。新增整个 family 时，还要接入 `src/tileops/__init__.py` 的公开 family 列表，以及 Ascend 包的导入入口。[Nightly 覆盖规则][coverage]
+如果新 Op 完全由已有 Op 组合实现，可照同族组合类声明 `delegate_types`。所有依赖都能在 Ascend 上运行后，nightly 会将该组合纳入覆盖。新增整个 family 时，还要接入 `src/tileops/__init__.py` 的公开 family 列表，以及 Ascend 包的导入入口。给新 family 的一个 smoke 用例加上 `pytest.mark.packaging(family="<family>")`，使安装包覆盖检查能收集到它。[Nightly 覆盖规则][coverage]
 
 ## 3. 让 nightly 能为这个算子生成输入
 
@@ -42,7 +42,7 @@ register_kernel_type("FFTC2CFwdOp", "ascend", AscendFFTC2CKernel)
 
 ## 4. 在提 PR 前检查收录
 
-下面以现有 FFT 为例。换成自己的算子类名和测试文件名。在已装好项目依赖的环境中运行。共享 NPU 主机上，每条可能初始化设备的命令都从 `npu-guard run` 启动，包含 Python 导入阶段。没有该主机访问权限时，可运行 CPU 检查，并在 PR 中提供算子名和提交 SHA，请维护者触发设备验证。
+下面以现有 FFT 为例。换成自己的算子类名和测试文件名。在已按上述工具链装好依赖的环境中，先运行 `python -m pip install --no-deps -e .`，让当前 checkout 声明的 Ascend 后端入口可被发现。共享 NPU 主机上，每条可能初始化设备的命令都从 `npu-guard run` 启动，包含 Python 导入阶段。没有该主机访问权限时，可运行 CPU 检查，并在 PR 中提供算子名和提交 SHA，请维护者触发设备验证。
 
 ```bash
 OP=FFTC2CFwdOp

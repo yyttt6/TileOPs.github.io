@@ -32,7 +32,7 @@ For a dedicated NPU kernel, implement the declared interface under `src/tileops/
 register_kernel_type("FFTC2CFwdOp", "ascend", AscendFFTC2CKernel)
 ```
 
-For an op composed entirely of existing ops, follow a composite in the same family and declare its `delegate_types`. Nightly discovers the composite once all its delegates have Ascend support. For a new family, also add its public module to `src/tileops/__init__.py` and wire its kernels into the Ascend package imports. [Nightly coverage rules][coverage]
+For an op composed entirely of existing ops, follow a composite in the same family and declare its `delegate_types`. Nightly discovers the composite once all its delegates have Ascend support. For a new family, also add its public module to `src/tileops/__init__.py` and wire its kernels into the Ascend package imports. Mark a smoke case in the new family with `pytest.mark.packaging(family="<family>")` so the wheel coverage check can collect it. [Nightly coverage rules][coverage]
 
 ## 3. Give nightly a runnable case for each manifest call
 
@@ -42,7 +42,7 @@ For an op composed entirely of existing ops, follow a composite in the same fami
 
 ## 4. Check discovery before opening the PR
 
-These commands use FFT as a working example. Substitute your class name and test file. Start in an environment with the project dependencies installed. On the shared NPU host, start every device-capable command under `npu-guard run`, including Python imports. Contributors without access to the host can run CPU checks and give a maintainer the operator name and commit SHA for device verification.
+These commands use FFT as a working example. Substitute your class name and test file. In an environment with the toolchain dependencies installed, run `python -m pip install --no-deps -e .` to make this checkout’s Ascend backend entry point discoverable. On the shared NPU host, start every device-capable command under `npu-guard run`, including Python imports. Contributors without access to the host can run CPU checks and give a maintainer the operator name and commit SHA for device verification.
 
 ```bash
 OP=FFTC2CFwdOp
