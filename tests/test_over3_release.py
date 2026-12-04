@@ -12,10 +12,10 @@ def snapshot():
 
 
 def test_over3_exact_release_scope_and_unchanged_measurements(snapshot):
-    assert len(snapshot["rows"]) == 7835
+    assert len(snapshot["rows"]) == 8887
     # The separate 100-case release is appended by compose_baselines.
     original = snapshot["rows"][:7735]
-    extra = snapshot["rows"][7735:]
+    extra = snapshot["rows"][7735:7835]
     new_ids = {r["measurement_id"] for r in extra}
     assert len(new_ids) == len(extra) == 100
     assert new_ids.isdisjoint(r["measurement_id"] for r in original)
@@ -93,4 +93,13 @@ def test_published_download_is_strict_json():
         raise ValueError(f"Non-JSON constant: {value}")
 
     data = json.loads(path.read_text(), parse_constant=reject_non_json_constant)
-    assert data["baseline_release"] == "over3-refresh-20261116+upstream12-20261125"
+    assert data["baseline_release"] == "over3-refresh-20261116+upstream12-20261125+torch-compile-20261204"
+
+def test_compile_release_has_unique_contracts_receipts_and_windows(snapshot):
+    rows = snapshot["rows"][7835:]
+    assert len(rows) == len({row["measurement_id"] for row in rows}) == 1052
+    assert all(row["library"] == "torch.compile" and row["samples"] == 15 for row in rows)
+    evidence = [row["baseline_evidence"] for row in rows]
+    assert len({e["contract_sha256"] for e in evidence}) == 1052
+    assert all(len(e["window_sha256"]) == 15 for e in evidence)
+    assert len({w for e in evidence for w in e["window_sha256"]}) == 15780
