@@ -1,294 +1,90 @@
-# 添加一个新算子
+# 在 Ascend 950 上新增算子
 
-写一个新算子需要在以下六个位置添加实现，表格的顺序也是推荐的动手顺序。
-
-其中 spec 要第一个写：后面五个文件的内容都由它决定，最后也都由它校验。**spec 是这条流程的输入，其余五处都是照它写出来的。**{ .keystone }
-
-| # | 文件 | spec 里由谁指名 | 内容 |
-| --- | --- | --- | --- |
-| 1 | [`src/tileops/manifest/`](https://github.com/yyttt6/TileOPs/tree/main/src/tileops/manifest)`<family>.yaml` | 顶层的名字就是算子类名 | spec 本身 |
-| 2 | [`src/tileops/ops/`](https://github.com/yyttt6/TileOPs/tree/main/src/tileops/ops)`<family>/…` | `source.op` | 算子类，继承 `Op` |
-| 2 | [`src/tileops/ops/__init__.py`](https://github.com/yyttt6/TileOPs/blob/main/src/tileops/ops/__init__.py) | —— | 导出算子名 |
-| 3 | [`src/tileops/kernels/`](https://github.com/yyttt6/TileOPs/tree/main/src/tileops/kernels)`<family>/…` | `source.kernel` | kernel 类，继承 `Kernel` |
-| 4 | [`tests/ops/`](https://github.com/yyttt6/TileOPs/tree/main/tests/ops)`test_<名字>.py` | `source.test` | 与 `ref_api` 的数值比对 |
-| 5 | [`benchmarks/ops/`](https://github.com/yyttt6/TileOPs/tree/main/benchmarks/ops)`bench_<名字>.py` | `source.bench` | benchmark |
-
-下文以最简单的矩阵乘 `GemmFwdOp` 为例走一遍这六处。
-
-## 动手之前：Ascend 的编译环境
-
-🚨 **`pyproject.toml` 声明的 `tilelang` 里没有 Ascend 后端。**
-本仓声明的依赖是 `tilelang>=0.1.9,<0.2.0`，它解析到
-[`tile-ai/tilelang`](https://github.com/tile-ai/tilelang) —— 那里面没有任何 Ascend 代码生成。
-**照声明依赖装完再写 kernel，它在 NPU 上编不出来。**
-
-Ascend 支持在 [`tile-ai/tilelang-ascend`](https://github.com/tile-ai/tilelang-ascend)。
-该仓**没有 `main` 分支**，按后端路线选：`ascendc_pto`（AscendC / PTO 代码生成）
-或 `npuir`（MLIR 路线）。⚠️ **两条路线要用两个独立环境** ——
-一个 Python 进程里 `import tilelang` 只会解析到其中一个。
-
-⚠️ **`PYTHONPATH` 要追加，不要覆盖**：
+向 [yyttt6/TileOPs 的 ascend950-v0.1.0 分支][branch] 提 PR。第一次开发可以沿着 `FFTC2CFwdOp` 看一遍：它的公开 API、NPU kernel、测试和 nightly 用例都已接通。下文的命令从 TileOPs 源码仓库根目录运行，文末列出提交时需要的证据。
 
 ```bash
-export PYTHONPATH=/path/to/tilelang-ascend:$PYTHONPATH   # 对
-export PYTHONPATH=/path/to/tilelang-ascend               # 错 —— 顶掉 CANN 自己的 python 路径
+git clone --branch ascend950-v0.1.0 https://github.com/yyttt6/TileOPs.git
+cd TileOPs
+git switch -c feat/ascend/my-op
 ```
 
-覆盖之后 CANN 的 `$ASCEND_HOME_PATH/python/site-packages` 与
-`.../opp/built-in/op_impl/ai_core/tbe` 就没了，编译阶段抛
-`ModuleNotFoundError: No module named 'tbe'` —— **这条报错读起来像「这个算子编不动」，其实是环境。**
+先在 `src/tileops/manifest/spec/` 搜算子类名。如果已有同语义的条目和公开类，只需为它补 Ascend 实现，复用原有合同和 case，并检查它们在 NPU 上是否可运行。如果是全新算子，从第一步开始。设备测试使用项目的 Ascend 950 环境，Python、torch-npu、TileLang、CANN 编译器和运行时版本见[工具链说明][toolchain]。
 
-动手前先跑一遍自检，它能挡掉上面绝大多数问题：
+## 1. 定义算子的输入、输出和工作负载
+
+打开同族的 `src/tileops/manifest/spec/<family>.yaml`，用公开类名做新条目的顶层键，例如 `MyFwdOp`。对照 [FFT 的完整 YAML][spec] 填写：
+
+| 字段 | 要写清的问题 |
+| --- | --- |
+| `family`、`status` | 用户从哪个 family 导入？仅有规格时用 `spec-only`，实现交付时改成 `implemented` 并重新校验。 |
+| `ref_api` 或 `composition` | 哪个参考函数或组合定义了正确结果？ |
+| `signature` | 输入输出名、dtype、shape、参数默认值、可选输入、合法形状和可变输入的约定是什么？ |
+| `workloads` | 哪些形状、dtype 和参数组合需要逐个跑？覆盖实际使用的分支，例如可选输入有值和缺省两种情况。 |
+| `roofline` | 每次调用的运算量或访存量如何计算？复用合适的同族公式，必要时补公式。 |
+
+## 2. 接通公开 API 和 Ascend kernel {#op-class}
+
+在 `src/tileops/_ops/` 下同族模块实现 Op，在 `src/tileops/<family>.py` 导入它并加入 `__all__`。使用者应能写出 `from tileops.<family> import MyFwdOp`。FFT 的 `forward` 按接口名调用 `self.kernel_for(...)`，把当前 shape、dtype、device 传给相应实现。参见 [Op 本体][op]和[公开导出][public]。
+
+独立 NPU kernel 放在 `src/tileops/_kernels/ascend/<family>/`。实现 Op 所声明的 kernel 接口，用 manifest 中的名字注册，并沿 family 的 `__init__.py` 导入实现模块，使加载 Ascend 后端时能执行注册。FFT 的实际注册代码如下。[完整 kernel][kernel]
+
+```python
+register_kernel_type("FFTC2CFwdOp", "ascend", AscendFFTC2CKernel)
+```
+
+如果新 Op 完全由已有 Op 组合实现，可照同族组合类声明 `delegate_types`。所有依赖都能在 Ascend 上运行后，nightly 会将该组合纳入覆盖。新增整个 family 时，还要接入 `src/tileops/__init__.py` 的公开 family 列表，以及 Ascend 包的导入入口。给新 family 的一个 smoke 用例加上 `pytest.mark.packaging(family="<family>")`，使安装包覆盖检查能收集到它。[Nightly 覆盖规则][coverage]
+
+## 3. 让 nightly 能为这个算子生成输入
+
+1. 在 `workloads/<family>` 对应的模块中实现或复用 workload，用 `gen_inputs()` 生成指定设备上的输入，用 `ref_program()` 算参考值，按数值合同配置校验。参考实现要独立于待测 kernel。[FFT workload][workload]
+2. 在 `benchmarks/_cases/<family>.py` 的 `ENTRIES` 中加入算子名和 case 工厂。工厂将一条 manifest 调用里的 shape、dtype、参数转换成 workload。只有新建 case family 模块时，才需将它加入 `benchmarks/_cases/__init__.py` 的 `_FAMILIES`。[FFT case 工厂][factory] · [注册表][registry]
+3. 在 `tests/ops/` 补正确性测试，包含小规模 smoke、边界和实际分支。在 `benchmarks/ops/` 用 `bench.cases(MyFwdOp)` 枚举合同里的调用，将同输入下可比较的实现交给 benchmark。Ascend 正式计时走下文的设备 CI。[FFT 测试][test] · [FFT benchmark][bench]
+
+## 4. 在提 PR 前检查收录
+
+下面以现有 FFT 为例。换成自己的算子类名和测试文件名。在已按上述工具链装好依赖的环境中，先运行 `python -m pip install --no-deps -e .`，让当前 checkout 声明的 Ascend 后端入口可被发现。共享 NPU 主机上，每条可能初始化设备的命令都从 `npu-guard run` 启动，包含 Python 导入阶段。没有该主机访问权限时，可运行 CPU 检查，并在 PR 中提供算子名和提交 SHA，请维护者触发设备验证。
 
 ```bash
-python -c "
-import torch, torch_npu, os, tilelang, pathlib
-print('torch_npu', torch_npu.__version__, '| CANN', os.environ.get('ASCEND_HOME_PATH'))
-print('NPU 可见', torch.npu.device_count())
-root = pathlib.Path(tilelang.__file__).parent
-n = len(list(root.rglob('*ascend*')))
-print('tilelang ascend 相关文件', n, '->', 'OK' if n else '🚨 装的 tilelang 没有 Ascend 后端')"
+OP=FFTC2CFwdOp
+TEST=tests/ops/test_fft.py
+export PYTHONPATH="$PWD/src:$PWD${PYTHONPATH:+:$PYTHONPATH}"
+TORCH_DEVICE_BACKEND_AUTOLOAD=0 python scripts/validate_manifest.py --check-op "$OP"
+
+npu-guard run --owner "$USER/$OP-test" --wait 600 --timeout 1200 -- \
+  python -m pytest -q --tileops-device=npu "$TEST"
+
+OUT=$(mktemp -d)
+npu-guard run --owner "$USER/$OP-list" --wait 600 --timeout 300 -- \
+  python scripts/ci/nightly_device.py --source "$PWD" --op __list__ --output "$OUT/list.json"
+jq -e --arg op "$OP" '(.operators | index($op)) != null and
+  (.unmapped_registrations | length) == 0 and (.cases[$op] | length) > 0' "$OUT/list.json"
+jq -r --arg op "$OP" '.cases[$op][]' "$OUT/list.json"
 ```
 
-**最后一行为 0 就先别往下写。**
-
-## 第一步：写 spec
-
-spec 各字段的含义与写法见[读写 manifest](manifest.md)，这里只说新算子特有的两件事。
-
-第一件是状态。新算子先写成 `status: spec-only`，表示接口已经定下来、实现还没有，这时校验只跑 L0（结构检查），不会因为找不到实现而报错。
-
-第二件是 `source.kernel_map`，这份 spec 里唯一推导不出来的字段。
-
-一个算子可能对应多个 kernel：GEMM 在一般形状下用矩阵乘的 kernel，M 为 1 时退化成矩阵向量乘，换另一个 kernel 更快。`kernel_map` 就是这几个 kernel 的名单，每个 kernel 起一个名字，对应它的 Kernel 类：
-
-```yaml
-GemmFwdOp:
-  ref_api: torch.matmul
-  family: gemm
-  status: spec-only
-  signature:
-    inputs:
-      a: {dtype: "float16 | bfloat16"}
-      b: {dtype: "same_as(a)"}
-    outputs:
-      d: {dtype: "same_as(a)"}
-    params:
-      trans_a: {type: bool, default: false}
-      trans_b: {type: bool, default: true}
-    shape_rules:
-      - "d.shape == ((a.shape[1] if trans_a else a.shape[0]), (b.shape[0] if trans_b else b.shape[1]))"
-  source:
-    kernel: tileops/kernels/gemm/dense.py
-    kernel_map:
-      gemm_kernel: GemmKernel
-      gemv_kernel: GemvKernel
-    op: tileops/ops/gemm/gemm.py
-    test: tests/ops/test_gemm.py
-    bench: benchmarks/ops/bench_gemm.py
-```
-
-算子在运行时按这些名字取 kernel：`_eager_forward` 里挑出用哪一个，把名字传给 `get_or_build_kernel`，算子层再从 `kernel_map` 找到对应的类去构造（见[第二步](#op-class)）。外部后端也是照这份名单注册的 —— 它为哪个名字注册 `build_kernel`，就接管了算子的哪一个 kernel。
-
-名字自己起，但要和 kernel 的用途对得上，而且写进算子代码之后就不该再改：它同时是 spec、算子实现与外部后端三方约定的那个词。这也是它推导不出来的原因 —— 只有写 kernel 的人知道这个算子要分几种情形。
-
-## 第二步：写算子类 {#op-class}
-
-算子类继承 [`Op`](https://github.com/yyttt6/TileOPs/blob/main/src/tileops/ops/op_base.py)，是 spec 与 kernel 之间的一层：它按 spec 校验入参、推导输出形状，再取到 kernel 并 launch。先写它，是因为它的内容全部由 spec 决定，而它调用 kernel 的那一行同时定下了 kernel 的构造签名。
-
-### 类的骨架与四个成员
-
-`GemmFwdOp` 的骨架，方法体略去与本页无关的部分：
-
-```python
-class GemmFwdOp(Op):
-    def __init__(self, trans_a=False, trans_b=True, kernel_map=None, tune=False):
-        self.trans_a, self.trans_b, self.tune = trans_a, trans_b, tune
-        self.dispatch_kernel(kernel_map)             # 建立 kernel_map，不可省略
-
-    @property
-    def default_kernel_map(self):                    # spec 的 source.kernel_map
-        return {"gemm_kernel": GemmKernel, "gemv_kernel": GemvKernel}
-
-    def _infer_output_shapes(self, a_shape, b_shape):
-        m = a_shape[1] if self.trans_a else a_shape[0]
-        n = b_shape[0] if self.trans_b else b_shape[1]
-        return {"d": (m, n)}                         # spec 的 shape_rules
-
-    def forward(self, a, b):
-        self._validate_dtypes(a, b)                  # 基类按 spec 生成，直接调用
-        m, n, k = self._infer_mnk(a, b)
-        a, b = a.contiguous(), b.contiguous()        # 按 spec 声明的形状交给 kernel
-        slot = "gemv_kernel" if m == 1 else "gemm_kernel"
-        kernel = self.get_or_build_kernel(
-            slot,                                    # kernel_map 里的名字
-            (a, b),                                  # 外部路径按这些张量查表，后端也收到它们
-            key=(m, n, k, a.dtype),                  # 自带 kernel 按什么查表
-            build=lambda: self.kernel_map[slot](m, n, k, a.dtype, tune=self.tune),
-        )
-        return kernel(a, b)
-```
-
-要自己写的是这四个成员，内容都从 spec 来：
-
-| # | 成员 | 照 spec 的哪一部分写 |
-| --- | --- | --- |
-| 1 | `__init__` | `signature.params` 的名字与默认值，另加 `kernel_map` 与 `tune`；结尾调用 `self.dispatch_kernel(kernel_map)` 建立本实例的 kernel_map |
-| 2 | `default_kernel_map` | `source.kernel_map`：名字照抄，取值换成 Kernel 类本身 |
-| 3 | `_infer_output_shapes` | `signature.shape_rules` 里推导输出形状那几条 |
-| 4 | `forward` | `signature.inputs` 的顺序与默认值（可选输入排在必填之后），加上校验、连续化、取 kernel、launch kernel |
-
-另有两个成员不用写：`_validate_dtypes` 与 `eval_roofline` 由基类在子类定义时照 spec 的 dtype 声明与 `roofline` 生成并装上，直接调用即可，只有需要特殊行为时才自己覆写。
-
-### `get_or_build_kernel`
-
-kernel 是编译产物，构造一次要几百毫秒到几秒，而一个算子实例会被反复调用，形状与 dtype 各不相同。算子层因此维护一张记忆表：本次调用要的 kernel 已经构造过就取回来，没有才构造并存进去。`get_or_build_kernel` 是这张表唯一的入口，也是自带实现与外部后端的分岔点（[后端协议](backends.md)里的第二层选择）。
-
-四个参数：
-
-**`name`** —— 本次要哪一个 kernel，取值是 `kernel_map` 里的名字。
-
-```python
-slot = "gemv_kernel" if m == 1 else "gemm_kernel"
-```
-
-自带实现按这个名字找到 Kernel 类，外部后端按它找到注册在同名下的 `build_kernel`。算子分几种情形，`kernel_map` 就有几个名字。
-
-**`inputs`** —— 即将传给 kernel 的那些张量，顺序照 `signature.inputs`，一个输入占一个位置。
-
-```python
-self.get_or_build_kernel(slot, (a, b), ...)                # GEMM：两个必填输入
-self.get_or_build_kernel("group_norm", (x, weight, bias), ...)  # 没传的可选输入位置上是 None
-```
-
-外部路径按它查表：设备加上每个位置的 `(dtype, shape)`。设备也算在内，因为为一块卡编译的产物可能持有那块卡上的资源。后端的 `build_kernel` 收到的也是它，每个张量转成只有 device、dtype、shape 的 `TensorSpec`，不含数据。
-
-没传的可选输入要留下位置、值为 `None`：后端由这个值判断输入传没传，而不是数位置个数 —— 挤掉空位，只给下界的 clamp 与只给上界的就成了同一个描述。
-
-`inputs` 漏掉当场不报错，装上后端才抛 `OpNotAvailableError` —— 这个算子于是只能用自带 kernel，外部 target 接管不了（见[安装之后：两种状态](backends.md#three-states)）。
-
-**`key`** —— 自带 kernel 特化在什么上，只有自带这条路用（换成外部后端服务这个算子时这两个参数怎么走，见[算子层这一侧的调用](backends.md#from-op-layer)）。
-
-```python
-key=(m, n, k, a.dtype)                             # GEMM：三个维度加 dtype
-key=(self._cache_key(*input_shapes), x.dtype)      # 通用写法
-```
-
-`_cache_key` 的默认实现取所有输入形状中非静态轴的尺寸，正确但可能过细 —— 一个形状编译一次。kernel 实际只依赖其中几个量时覆写它，把形状投影过去，例如 kernel 把输入当二维处理，就把前面几维乘成一个数。
-
-**`build`** —— 怎么构造这个自带 kernel，同样只有自带这条路用。
-
-```python
-build=lambda: self.kernel_map[slot](m, n, k, a.dtype, tune=self.tune)
-```
-
-每个 `key` 只调用一次，所以编译放在这里是安全的。算子完全没有自带实现、只指望外部后端服务时，`build` 可以不传 —— 那样在没有 target 认领设备时，调用会抛 `OpNotAvailableError`。返回值可以是一个 Kernel、一组一起构造出来的 Kernel，或一个带着它们的 dataclass —— 后两种适合一次调用要 launch 多个 kernel 的算子。
-
-### 收尾：编译边界与注册
-
-两件事收尾，都是几行的事：
-
-- **要支持 `torch.compile`**，得多声明一条编译边界：`forward` 只调用那个不透明算子，校验、取 kernel、launch kernel 挪进 `_eager_forward`。上面这个算子没有声明，所以 `forward` 里就是全部工作。做法见[接入 torch.compile](torch-compile.md)。
-- **把算子名加进** [`src/tileops/ops/__init__.py`](https://github.com/yyttt6/TileOPs/blob/main/src/tileops/ops/__init__.py) 的导入与 `__all__`，`from tileops.ops import ...` 才拿得到它。
-
-## 第三步：写 kernel
-
-kernel 放在 [`src/tileops/kernels/`](https://github.com/yyttt6/TileOPs/tree/main/src/tileops/kernels) 下，用 TileLang 写。**本仓的 kernel 是一个用 [`@register`](https://github.com/yyttt6/TileOPs/blob/main/src/tileops/kernels/_registry.py) 登记的 build 函数，不是继承基类的 kernel 类** —— 它接过本次调用的张量，返回一个可调用对象：
-
-```python
-from .._registry import register
-
-@register("GemmFwdOp")                       # 名字就是算子类名
-def build_gemm(a, b, *, trans_a=False, trans_b=True):
-    ...                                      # 校验
-    return build_gemm_kernel(tuple(a.shape), tuple(b.shape), a.dtype, trans_a, trans_b)
-```
-
-算子层通过 `get_or_build_kernel(name, inputs)` 要到它，**算子层自己从不构造 kernel**。
-
-**这个 build 函数的签名由 spec 定死**：照 `signature.inputs` 的声明顺序，一个位置参数对应一个输入（没传的可选输入是 `None`），然后 `signature.params` 按关键字传。
-kernel 的**内容**不受约束 —— kernel 不读 spec，spec 校验器也不检查它算什么，只登记它的路径。
-
-kernel 本体用 `T.Kernel(..., is_npu=True)` 起，body 按执行单元分成两种 scope —— `T.Scope("C")` 是 Cube、`T.Scope("V")` 是 Vector：
-
-```python
-with T.Kernel(launch_blocks, is_npu=True) as (cid, vid):
-    with T.Scope("C"):                       # Cube：矩阵乘
-        ...
-    with T.Scope("V"):                       # Vector：逐元素、归约
-        ...
-```
-
-划分参数有一条硬性要求：**只有会被编译进生成代码的值才进那个被缓存的 builder。**
-形状、dtype、布局标志属于这一类，因为生成的代码里它们是常量：循环边界、tile 尺寸、
-搬运指令的形状都按它们展开。**张量本身不进 builder** —— 它们由 `@register` 那层接住,
-每次调用只换指针。
-
-分错的代价是重新编译。decode 一步一步往前走，`seq_len` 每步 +1，batch 随 running set 变化：
-
-```python
-# 错：seq_len 进了被缓存的 builder —— 每一步都是一个新 kernel
-kernel = build_attn_kernel(batch, seq_len, num_heads, dtype)
-
-# 对：只有编译期常量进 builder，变化的量从张量形状读
-kernel = build_attn_kernel(num_heads, head_dim, dtype)
-out = kernel(q, k, v)                       # seq_len 从张量形状里读
-```
-
-上一种写法下，`get_or_build_kernel` 的 `key` 里带着 `seq_len`，每步都未命中、每步都编译一次，decode 直接跑不动。
-
-## 第四步：写测试
-
-测试放在 [`tests/ops/`](https://github.com/yyttt6/TileOPs/tree/main/tests/ops)，比对对象就是 spec 的 `ref_api`，逐点比。形状与 dtype 取 spec 声明的范围，小形状标 `smoke` 进 PR 检查，大形状标 `full` 留给 nightly。
-
-骨架用 [`tests/test_base.py`](https://github.com/yyttt6/TileOPs/blob/main/tests/test_base.py) 里的 `TestBase` 与 `FixtureBase`，用例写在 `PARAMS` 里。
-
-如果这个算子有可选输入，传与不传各至少要有一条用例 —— 两侧走的往往是不同的 kernel。
-
-🚨 **在 Ascend 上，构造算子时必须显式传 `target="ascend"`**：
-
-```python
-op = MyFwdOp(...)
-op.target = "ascend"          # ← 这种写法对所有算子都有效
-```
-
-⚠️ **不要用 `MyFwdOp(..., target="ascend")`** —— `target` 是 `Op` 的**类属性**,
-只有一部分算子在自己的 `__init__` 里也接了这个关键字参数（实测 157 个算子里 81 个接、**76 个不接**,
-`AbsFwdOp` / `BmmFwdOp` / `CosFwdOp` 都在不接那一半）。
-**赋属性的写法处处可用，传构造参数的写法会在近一半算子上抛 `TypeError`。**
-
-`tileops.backend.dispatch.detect_target()` 对 `npu` 设备返回 `None`（`None` 的语义是
-「这台硬件没有装外部后端」），所以不指定 target 的算子在第一次 `forward` 时找不到 kernel。
-**症状是整个测试文件全红，看起来像 kernel 完全不工作** —— 测试里每一处构造算子都要带上它。
-
-## 第五步：写 benchmark
-
-benchmark 放在 [`benchmarks/ops/`](https://github.com/yyttt6/TileOPs/tree/main/benchmarks/ops)，继承 `ManifestBenchmark`。形状不自己写，而是经 `load_workloads(<算子名>)` 从 spec 的 `workloads` 取 —— 手写形状过不了 L4 校验：
-
-```python
-from benchmarks.benchmark_base import ManifestBenchmark, workload_params
-from tileops.manifest import load_workloads
-
-_OP_NAME = "GemmFwdOp"
-```
-
-另外至少要记一个非 TileOPs 的基线，否则这一行没有比较对象。基线若需要转换输入，转换的代码留在它自己的计时区间内，不要挪出去。报出来的数字各是什么意思，见[benchmark 怎么计时](timing.md)。
-
-## 第六步：反转实现状态，让算子进入 CI 校验
-
-上面五处都写完之后，先跑下面三条命令自查一遍：
-
-```bash
-python scripts/validate_manifest.py --check-op GemmFwdOp   # spec 与实现一致，五级全跑
-python -m pytest tests/ops/test_gemm.py -v                # 数值与 ref_api 一致
-python -m pytest benchmarks/ops/bench_gemm.py             # benchmark 能出数
-```
-
-三样都过，再把 spec 的 `status` 从 `spec-only` 反转成 `implemented`。这一改动的效果是让校验从 L0 扩到五级全跑，算子由此进入 CI 的保护范围：往后每次改动，spec 校验器、测试与 nightly benchmark 都会对照 spec 检查一遍。
-
-## 接下来
-
-算子跑起来之后，还有两件可选的事：
-
-- 让算子能进使用者的编译图 —— [接入 torch.compile](torch-compile.md)。
-- 让它在别的硬件上由别人的 kernel 服务 —— [接入新硬件后端](backends.md)。
+预期结果是 manifest 校验和 NPU 测试通过，`jq -e` 返回 `true`。逐项核对最后打印的 case ID 是否覆盖第一步约定的形状、dtype 和模式。若列表缺 Op，先查公开导出、注册名称和模块导入；若报 `no benchmark case factory`，回到第三步检查 `ENTRIES`。收录由代码发现，无需手填算子总数。[设备枚举入口][nightly]
+
+## 5. 提 PR 并完成性能验收
+
+PR 目标分支选 `ascend950-v0.1.0`，写明算子名、合同、case 数及验证命令。查看 **Ascend 950** 工作流的算子选择产物，确认选中了新 Op。需要手动复验时，请维护者从该分支运行工作流，选 `performance`，将 `revision` 填成待审提交的完整 SHA，`operators` 填 manifest 类名。[CI 工作流][ci]
+
+- **正确性**：附设备 run 链接，确认实际受测源码对应当前 PR，全部 manifest case 都通过，guard 有效，测量期间源码一致。
+- **性能**：每个 case 使用相同输入、dtype、参数、数学语义和计时范围的合格 baseline。记录 TileOPs 耗时、最快合格 baseline 耗时，以及两者之比（baseline 耗时 ÷ TileOPs 耗时）。Reviewer 按每个 case ≥ 0.8× 验收；在 PR 里列出最小比值和对应 case。
+- **缺 baseline 时**：列出缺对照的 case ID、输入合同及候选参考库，交给 baseline 维护者补测或核实已有记录的精确匹配。确认 PR CI 固定的 baseline 快照已包含合格记录，再复验。正确性用的参考输出只能证明数值结果，性能比较需要对应实现的真实计时。[CI 比对逻辑][performance]
+
+合并后，等包含该提交的全量 nightly 完成并发布，即可在[性能页面](benchmarks/index.md)按 family 查到结果。查阅页面时，核对该轮的测量源码和 run。
+
+[branch]: https://github.com/yyttt6/TileOPs/tree/ascend950-v0.1.0
+[toolchain]: https://github.com/yyttt6/TileOPs/blob/ascend950-v0.1.0/docs/ascend950/toolchain.md
+[spec]: https://github.com/yyttt6/TileOPs/blob/ascend950-v0.1.0/src/tileops/manifest/spec/fft.yaml
+[op]: https://github.com/yyttt6/TileOPs/blob/ascend950-v0.1.0/src/tileops/_ops/fft.py
+[public]: https://github.com/yyttt6/TileOPs/blob/ascend950-v0.1.0/src/tileops/fft.py
+[kernel]: https://github.com/yyttt6/TileOPs/blob/ascend950-v0.1.0/src/tileops/_kernels/ascend/fft/c2c.py
+[coverage]: https://github.com/yyttt6/TileOPs/blob/ascend950-v0.1.0/benchmarks/ascend/coverage.py
+[workload]: https://github.com/yyttt6/TileOPs/blob/ascend950-v0.1.0/workloads/fft.py
+[factory]: https://github.com/yyttt6/TileOPs/blob/ascend950-v0.1.0/benchmarks/_cases/fft.py
+[registry]: https://github.com/yyttt6/TileOPs/blob/ascend950-v0.1.0/benchmarks/_cases/__init__.py
+[test]: https://github.com/yyttt6/TileOPs/blob/ascend950-v0.1.0/tests/ops/test_fft.py
+[bench]: https://github.com/yyttt6/TileOPs/blob/ascend950-v0.1.0/benchmarks/ops/bench_fft.py
+[nightly]: https://github.com/yyttt6/TileOPs/blob/ascend950-v0.1.0/scripts/ci/nightly_device.py
+[ci]: https://github.com/yyttt6/TileOPs/blob/ascend950-v0.1.0/.github/workflows/ascend950.yml
+[performance]: https://github.com/yyttt6/TileOPs/blob/ascend950-v0.1.0/scripts/ci/pr_performance.py
