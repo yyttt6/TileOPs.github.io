@@ -75,6 +75,9 @@ def main(argv=None):
     coverage = registered_coverage()
     selected = coverage["operators"]
     if a.op == "__list__":
+        from scripts.ci.ascend_public_scope import require_full_inventory
+
+        require_full_inventory(selected)
         a.output.write_text(
             json.dumps(
                 {

@@ -68,6 +68,25 @@ def test_published_inventory_and_release_have_the_same_complete_workload_coverag
     assert {(r["op"], r["case"]) for r in rows if r["library"]} == {
         (op, case) for op, entry in inventory.items() for case in entry["cases"]
     }
+    assert (
+        len(inventory) == 212
+        and cat["upstream_revision"] == "2aa61fbff7bb7bcc778c8554d720543df293ab66"
+    )
+    assert {"ClampFwdOp", "LerpFwdOp", "MaskedFillFwdOp"} <= inventory.keys()
+    assert (
+        not {
+            "MHCPreFwdOp",
+            "MHCPostFwdOp",
+            "RoPENeoxPositionIdsFwdOp",
+            "ClampScalarFwdOp",
+            "ClampTensorFwdOp",
+            "LerpScalarFwdOp",
+            "LerpTensorFwdOp",
+            "MaskedFillScalarFwdOp",
+            "MaskedFillTensorFwdOp",
+        }
+        & inventory.keys()
+    )
     assert "GQABwdOp" not in inventory and len(inventory["GQADenseBwdOp"]["cases"]) == 16
 
 

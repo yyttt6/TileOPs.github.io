@@ -1,5 +1,6 @@
 {
-  "source_commit": "ca7eb4a9172f2cc212ec05eed43c171dd45e2b10",
+  "source_commit": "b571e625df5edcafde55d14fe45c42fef641e4cc",
+  "upstream_revision": "2aa61fbff7bb7bcc778c8554d720543df293ab66",
   "operators": {
     "AbsFwdOp": {
       "family": "elementwise",
@@ -354,17 +355,7 @@
         "llama2-7b-b256-n1": "f4421076f8cadeb965bf12445873968e9b1726a7d86b06ab014f6cf8cc0700b7"
       }
     },
-    "ClampScalarFwdOp": {
-      "family": "elementwise",
-      "cases": {
-        "16M-float16": "bc71aa671f62c8decab8ce2c54246637c9414449cc49d6dd235e26abe9513b98",
-        "16M-bfloat16": "630530b8f14f9b8dc8f488d1b160f073fe34ff0f64f0ffc8f172c834d4e0c837",
-        "16M-float32": "57bb9a68ab345c0e52c462f6ed548e581aea34d9fd6261c52fb1231551cc3134",
-        "256M-float16": "4b51cc6071e13479c097d3ac03dfb5200320cdaf3a83bf3ed896ddbfe89dadaa",
-        "256M-bfloat16": "16aa4f6bb0f5f7fe190fff080a61ced675d11b323c49cae3eb3ef8223641e62f"
-      }
-    },
-    "ClampTensorFwdOp": {
+    "ClampFwdOp": {
       "family": "elementwise",
       "cases": {
         "16M-float16": "590a41b2cceb2809ab4a0a0fd7eeb6856bca4a79abe2e5a2de62f920db7d340c",
@@ -372,16 +363,26 @@
         "16M-float32": "4f65f1018dff9db9748d0414cba36b63fd7255069b8369bf199b9bad15da18ee",
         "256M-float16": "e8c52ccb73afab0d3cee14a73351a48518eea5b668e08c9c91c8bb6c269a7a2b",
         "256M-bfloat16": "58b64f7328272ca4c66a8dfdbdcabf08e9baba983519994c85dd63baeb3e9acd",
-        "16M-min-only-float16": "94a601f2e2f5c286aa53326b075d2a4d48611edd14695dd21b194bb9075df6ae",
-        "16M-min-only-bfloat16": "a60dd37284a9ed3e1aaebb0b7f369b183807db27d9cd601792757b5acdfb543c",
-        "16M-min-only-float32": "56f0fc607fa1c692833b59fbef9ebd2ed13cac0788d4edb1bd3391cd7bc72729",
-        "256M-min-only-float16": "98f163b2931a79cf15a22c208de9a0d67d32ea2a14669a1ba30f3342bf4e9942",
-        "256M-min-only-bfloat16": "e9a0720189c9de3d1a8e71b02f4fd665ed856ca2e493f5313510c236861a5bb9",
-        "16M-max-only-float16": "e12daec55a0737e292e8c808ae1d6ad9ed9714b3cc67e920556b8ec3e8b9ea71",
-        "16M-max-only-bfloat16": "d05e968546268ed416aad156109a5d13ea1bad6c82b57e1ef61b436eff6e7bcf",
-        "16M-max-only-float32": "e659783ce9130876f0464c22eaa34161c37083e12b53bfb88cafcfae9a4995f6",
-        "256M-max-only-float16": "01d0e940eb61dda3524bfaadd117404f5cf3cd09158efb69968afd421f84b777",
-        "256M-max-only-bfloat16": "cdf632ed76e4075fde1352ac2f1bd30c0e12707ceec06be75783b388ff187d37"
+        "16M-min-only-float16": "4437257499670dba6f0872adc1c21d870069a3b74a2c9d1aba37f9e8f9303437",
+        "16M-min-only-bfloat16": "759fb201d2ed6db95922d8ffdc4b92bf74c9dd66a73766298796b80f8202fe2a",
+        "16M-min-only-float32": "3d793d11cb88548ade1d1a1edc0386b802e93d927715b07c27635931fec7fee9",
+        "256M-min-only-float16": "bc08fd4cf3706184d3e590e6b5c42b4c5f864fb2f01046df0c48e8b04cbb7f72",
+        "256M-min-only-bfloat16": "e3a565a7b09113e37c2cfd6d5f5c8010b0c37e9ccc763ea4f9f7978a31587a39",
+        "16M-max-only-float16": "01365007ed2f2fb2f58769d838ceb06c97191e322f434e422bfd7f3e28bb5b76",
+        "16M-max-only-bfloat16": "ad22721983d111c0f4d1987237821751f6f71963cd8c9c825fbb65c3e4fc3a6b",
+        "16M-max-only-float32": "be89e539f2d45d39d6df30ba41984d66c4c20f472015fffb763c393186181153",
+        "256M-max-only-float16": "b45beadc71677c41bcf1a8cffd2603ac4756943df005e3d6f7042270a25c6be4",
+        "256M-max-only-bfloat16": "92c90cdae5c0f1074d545bb98b5231af0eb81215f8edfce32b120f95edda5858",
+        "cnn-feat-channel-bounds-float16": "c881ebf23fa1d98fda562db6a7c166c880851c3ecd1f1c70813b2ebfa2205f2d",
+        "cnn-feat-channel-bounds-bfloat16": "6ba60a1a564bc03a87a01c192b2d85e9ceb2b95c11b9d56d69f703ad9db3079c",
+        "cnn-feat-channel-bounds-float32": "fdd4a6822e56f07a7ed2fd8302eb150c74c66c6b5fb21bbde221d4e652d92b3b",
+        "16M-number-float16": "bc71aa671f62c8decab8ce2c54246637c9414449cc49d6dd235e26abe9513b98",
+        "16M-number-bfloat16": "630530b8f14f9b8dc8f488d1b160f073fe34ff0f64f0ffc8f172c834d4e0c837",
+        "16M-number-float32": "57bb9a68ab345c0e52c462f6ed548e581aea34d9fd6261c52fb1231551cc3134",
+        "256M-number-float16": "4b51cc6071e13479c097d3ac03dfb5200320cdaf3a83bf3ed896ddbfe89dadaa",
+        "256M-number-bfloat16": "16aa4f6bb0f5f7fe190fff080a61ced675d11b323c49cae3eb3ef8223641e62f",
+        "16M-number-min-only-float16": "7073932fec437b8a782165ba601dbc831a68f27586a6747d9ffa1ce29917921b",
+        "16M-number-max-only-float16": "b4024aaebb7de5ed4988c82a5edce8c65b1923c5b7700b7aa3253c402f8cba06"
       }
     },
     "ConcatFwdOp": {
@@ -2130,9 +2131,20 @@
         "gan-feat-deep-bfloat16": "39b35fba4b17d32ddc2ea94ecb5f911720871efefc8426bc30b9f4433908c3f1"
       }
     },
-    "LerpScalarFwdOp": {
+    "LerpFwdOp": {
       "family": "elementwise",
       "cases": {
+        "16M-float16": "9e9d2e3be9b753b78a64c6c865db11cff2882005f3808370af658ccb1e5f12c4",
+        "16M-bfloat16": "8770abd41de29b72f90446fe458e34a28163935855f9e58f52f78ead423b9c46",
+        "16M-float32": "1e904d32e109b9e01f08d874536149d6ee889154a1f233b8bd3908262623ea4a",
+        "256M-float16": "8c984c21037d3c8e78accffce2bcb094ee98a22667a841be1e3e5956496fa429",
+        "256M-bfloat16": "91595601073307e18ef5b141d2ba59de6b17062196fb37ee8f8883ef048b0646",
+        "cnn-feat-channel-weight-float16": "e9c5017b9575fc5681d87e2699dc33b5e6844ddf58ffa2847e3f9d8a622d02c0",
+        "cnn-feat-channel-weight-bfloat16": "eea7e66ceb862b3402b1389db0ba249f3cb84e7ede10fedc025375063cf25bcb",
+        "cnn-feat-channel-weight-float32": "b8595e942b984e98d8ecc064b2448e7ffe43d8874d0fa9035b6d04662267bb3b",
+        "16M-scalar-weight-float16": "c87f9d80486ade2eada9d2f89ca52f982734fbc45862e2602d6ea3b604e2936a",
+        "16M-scalar-weight-bfloat16": "0f7fc88576dcb3a614a89689cbdc70b48168fbc9ec085c4ea634983fd801fafe",
+        "16M-scalar-weight-float32": "abdfd7e453a430334f96c3056ed7a187c455726559fdc6cf2fd4d42e203f1f33",
         "hidden-state-prefill-float16": "cf506b6f8d4bfc9170da8b50f6714b58ab98d74be75c26dc9c193ce03e52be54",
         "hidden-state-prefill-bfloat16": "67f4d70e13add2019d4c1880a9452d3453076569c2f35bc43468fd1a54e41d36",
         "hidden-state-prefill-float32": "21d4d6d5133919d0a45c3a21fc71f92dfc9340210643f3b0b84e45677e304ea9",
@@ -2147,16 +2159,6 @@
         "linear-bias-float32": "7f3cd222062558322f7d26a1d52f5a54abbe014a3d8d9c8a0431adb5d3198a5e",
         "llama-7b-hidden-float16": "f4df2c1d57d7148472005d0caa40bd20d0bfd220386c320e11952d21758ee67b",
         "phi-2-ffn-float16": "c437353fa32fea0eefbfba376bc51e5e57b73dee9b81741437397ca149c16f5f"
-      }
-    },
-    "LerpTensorFwdOp": {
-      "family": "elementwise",
-      "cases": {
-        "16M-float16": "9e9d2e3be9b753b78a64c6c865db11cff2882005f3808370af658ccb1e5f12c4",
-        "16M-bfloat16": "8770abd41de29b72f90446fe458e34a28163935855f9e58f52f78ead423b9c46",
-        "16M-float32": "1e904d32e109b9e01f08d874536149d6ee889154a1f233b8bd3908262623ea4a",
-        "256M-float16": "8c984c21037d3c8e78accffce2bcb094ee98a22667a841be1e3e5956496fa429",
-        "256M-bfloat16": "91595601073307e18ef5b141d2ba59de6b17062196fb37ee8f8883ef048b0646"
       }
     },
     "Log1pFwdOp": {
@@ -2300,22 +2302,6 @@
         "opt-1.3b-b16-float16": "77c3a1560876a186a092336473b1484cc3200f4d1456ee2f76890f705ba6c948"
       }
     },
-    "MHCPostFwdOp": {
-      "family": "sequence_modeling",
-      "cases": {
-        "hidden-1280": "8bc37f0e1aaf43a0b15f59203d0ceea3c23eae0adc3e396eccacf3f2235d1420",
-        "hidden-1920": "51798767104bd3c62a0f3dccaaa8a3c88413e3252ee4417845e265892bb03e9d",
-        "hidden-2560": "cc0856514ae0f9622bab663e67c843e2481d9db9c40c5dc7b284d11c1c5ac85e"
-      }
-    },
-    "MHCPreFwdOp": {
-      "family": "sequence_modeling",
-      "cases": {
-        "hidden-1280": "fdc0e3e4b4cdc5e76a0813c892f1f3d98cd6e9846786303c08811991ac2b9588",
-        "hidden-1920": "8bc0f6518b7858993d0b1283fc645ef45eeb919d8f4a73640c3610edb67e7c5a",
-        "hidden-2560": "9204659f49717dd470af5b312a119ca13754ce99318bddbe39b6c01043248dce"
-      }
-    },
     "MLADenseBwdOp": {
       "family": "attention",
       "cases": {
@@ -2410,24 +2396,26 @@
         "mamba2-1p3b-dt-bias-init-float16": "bcf0b7f5162c673ece481801e49f916e25ae0b32b0512996d554e1be16327377"
       }
     },
-    "MaskedFillScalarFwdOp": {
-      "family": "elementwise",
-      "cases": {
-        "16M-float16": "365fa0da1655579b0bcee2dcd09564009a5e5c695d021ce018afc9d29dce8f52",
-        "16M-bfloat16": "1808f347aa6ae7265077f407d69649bb73f5d94648cde04b4d77d0c077579beb",
-        "16M-float32": "8f9ccd10886d0f7dd31f532b312b3866fad41011dc1af24f8d55282a4ef4498d",
-        "256M-float16": "93556575b47554c6fe838c5336dc29b3cb50050c70513a67e94d7d59a303bc44",
-        "256M-bfloat16": "702606fbeb56f938e9c7b77d9e285e8efd8fff96a0a697cdea42ca685974a17c"
-      }
-    },
-    "MaskedFillTensorFwdOp": {
+    "MaskedFillFwdOp": {
       "family": "elementwise",
       "cases": {
         "16M-float16": "ed4298b6acd501b62f62a56f1d2d6daa267bae90b6b5ff9a90958b92f4777672",
         "16M-bfloat16": "f3b5b5bde9a21d76296e5777446b7b702a8c86eec97058e7585e90a309a8950e",
         "16M-float32": "7903a8d58673da1b53640e43c8342cb88022048fd5bc0fc52e314d56cf14932c",
         "256M-float16": "40e332e6579f5e44f342d907e331b4bb080203f2e8dfa0088174677e170eb539",
-        "256M-bfloat16": "feea8e85811169aba0c27116b480b39fad2d0174498d6f60a671f1a0e00e5277"
+        "256M-bfloat16": "feea8e85811169aba0c27116b480b39fad2d0174498d6f60a671f1a0e00e5277",
+        "attn-padding-mask-float16": "a235d321120bdc0d00c756c217019d2f1058d95f1a45cc16c437a716f04d656e",
+        "attn-padding-mask-bfloat16": "73c44cd0580e3d031f4b557e63197302617804b83a02ee3e364061c21a9b578d",
+        "attn-padding-mask-float32": "e3b52e9cdfc036a1231a2405c49e573b2d55574f22709997a35f890131186a23",
+        "16M-number-float16": "365fa0da1655579b0bcee2dcd09564009a5e5c695d021ce018afc9d29dce8f52",
+        "16M-number-bfloat16": "1808f347aa6ae7265077f407d69649bb73f5d94648cde04b4d77d0c077579beb",
+        "16M-number-float32": "8f9ccd10886d0f7dd31f532b312b3866fad41011dc1af24f8d55282a4ef4498d",
+        "256M-number-float16": "93556575b47554c6fe838c5336dc29b3cb50050c70513a67e94d7d59a303bc44",
+        "256M-number-bfloat16": "702606fbeb56f938e9c7b77d9e285e8efd8fff96a0a697cdea42ca685974a17c",
+        "attn-padding-number-float16": "0b8a73e59546e50cf9a8cdbac1c4cfc9bf2b1f9e166605b4ece65ae2032e1d8f",
+        "attn-padding-number-bfloat16": "909c6f1fa96870145e02bbb2721256e706703bcb8d449d1401ef0bc75b54962a",
+        "attn-padding-number-float32": "63cc562e5838ef9af7ec8f3e280fdec1846e060826e2738a3ac7d7deff2d8712",
+        "attn-padding-bool-bool": "68c00f34c4173d857f0c2c7700cddbde0be19588b3f30ccdf5761a75a937e1fc"
       }
     },
     "MaskedScatterFwdOp": {
@@ -3012,15 +3000,6 @@
         "1d-8k-bfloat16": "d3116aa030a1965f2dd1cb006b2df26dc4449ef49a8669ab6ae906c666e922a6",
         "2d-8k-float16": "6b0ea2cd829a2fd96b4aaf4f32d09b876c9875ca20e2916c281e52b354224f6d",
         "1d-5k-float32": "e8d54e9d636c09757f131a4ed56fba7675909c9a8a3304e1f11cf2e21e5cf057"
-      }
-    },
-    "RoPENeoxPositionIdsFwdOp": {
-      "family": "rope",
-      "cases": {
-        "prefill-2k-float16-int32": "98738693104c82e9a0fc3b67e4c2db6a059fe7ca1db54cb744d13d405b655977",
-        "prefill-4k-bfloat16-int32": "233a00b69c4e43ccc4874760183d1be80e286860be394f0cc6adaa4e31066403",
-        "prefill-varlen-float32-int64": "f836473c46ce22ab858dc7990a7ebc5dd21cca59195080dd944c33507bce02cd",
-        "qwen3-8b-decode-b32-bfloat16-int32": "0d6e9c597aedff5f804653a1249cee7265ff2ff1a793f3d605ee0eecc0177d63"
       }
     },
     "RoundFwdOp": {

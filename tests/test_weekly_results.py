@@ -82,3 +82,17 @@ def test_no_tensor_input_uses_the_declared_output_dtype():
     call = SimpleNamespace(signature=signature, tensors={"output": ([32, 16], "bfloat16")})
     dtype, inputs, _, _ = descriptor(SimpleNamespace(_call=call, params={"out_dtype": "bfloat16"}))
     assert dtype == "bfloat16" and inputs == {}
+
+
+def test_call_time_scalar_value_survives_in_weekly_descriptor():
+    from types import SimpleNamespace
+
+    from weekly_results import descriptor
+
+    call = SimpleNamespace(
+        signature=SimpleNamespace(inputs=["input", "weight"], outputs=["output"], params=[]),
+        tensors={"input": ([2, 3], "float16")},
+        scalars={"weight": 0.0},
+    )
+    dtype, inputs, shapes, _ = descriptor(SimpleNamespace(_call=call, params={"weight": 0.0}))
+    assert dtype == "float16" and inputs["weight"] == 0.0 and shapes == [[2, 3], 0.0]

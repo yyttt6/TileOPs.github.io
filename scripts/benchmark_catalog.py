@@ -14,6 +14,7 @@ def build(checkout):
     # This command runs in the product's CPU development environment when updating the inventory.
     sys.path[:0] = [str(checkout / "src"), str(checkout)]
     from benchmarks.api import cases
+    from scripts.ci.ascend_public_scope import PUBLIC_OPERATORS, UPSTREAM_REVISION
     from tileops.manifest import load_manifest
 
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=checkout, text=True).strip()
@@ -24,7 +25,8 @@ def build(checkout):
     )
     manifest = load_manifest()
     operators = {}
-    for op, entry in sorted(manifest.items()):
+    for op in sorted(PUBLIC_OPERATORS):
+        entry = manifest[op]
         workloads = {}
         for case in cases(op):
             name, case_id, params = comparison_identity(op, case.id, case.params)
@@ -32,7 +34,7 @@ def build(checkout):
                 raise ValueError(f"Ambiguous public workload {op}/{case.id}")
             workloads[case.id] = hashlib.sha256(params.encode()).hexdigest()
         operators[op] = {"family": entry["family"], "cases": workloads}
-    return {"source_commit": commit, "operators": operators}
+    return {"source_commit": commit, "upstream_revision": UPSTREAM_REVISION, "operators": operators}
 
 
 def public_rows(catalog, rows):

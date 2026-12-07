@@ -7,9 +7,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_policy_and_identity():
     policy = json.loads((ROOT/'scripts/golden_cache_policy.json').read_text())['operators']
-    assert len(policy) == 218
+    catalog = json.loads((ROOT/"data/benchmark-catalog.json").read_text())["operators"]
+    assert set(policy) == set(catalog) and len(policy) == 212
     assert sum(v == 'high' for v in policy.values()) == 2
-    assert sum(v == 'medium' for v in policy.values()) == 47
+    assert sum(v == 'medium' for v in policy.values()) == 46
     source = (ROOT/'scripts/nightly_server2.py').read_text()
     assert 'HERE / "golden_cache.py"' in source
     assert 'HERE / "golden_cache_policy.json"' in source

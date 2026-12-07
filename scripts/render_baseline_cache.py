@@ -227,9 +227,7 @@ def render():
     intro = ('Baseline cache progress · Ascend 950DT · snapshot ' + data['frozen_at'] + '\n\n'
              'Latencies are measured results on Ascend 950DT with 32 AI Cores. '
              'Ratio is the fastest listed baseline time divided by TileOPs time. '
-             'A verified matching TileOPs result is required; otherwise **Ratio = NaN** '
-             'and TileOPs latency is **—**. A verified TileOPs timing without an eligible '
-             'baseline is shown with **Ratio = NaN**. '
+             'A ratio requires a matching baseline and a verified TileOPs time. '
              'Gray ratios use torch-eager as their fastest listed alternative.\n\n'
              'Times are in milliseconds. '
              'Platform default clocks; 3 warmups, 15 samples and 1 GiB cache eviction. '
@@ -277,7 +275,7 @@ def render():
                 f"{len({r['op'] for r in selected})} ops, "
                 f"{len({(r['op'], r['case']) for r in selected})} workloads.\n\n",
                 'One table per op, one row per workload and dtype. '
-                'Times are in ms. Ratio compares the fastest listed baseline with the verified TileOPs result; missing results show NaN. '
+                'Times are in ms. Ratio compares the fastest listed baseline with the verified TileOPs result. '
                 '[How these numbers are taken](method.md).\n\n']
         grouped = defaultdict(list)
         for row in selected:
@@ -315,6 +313,10 @@ def render():
                     ratio_text = 'NaN' if tile is None or measures[0]['latency_us'] is None else _ratio_cell(
                         measures[0]['latency_us'] / tile,
                         rated=measures[0]['library'] != 'torch-eager')
+                    if catalog_path.exists() and tile is None:
+                        ratio_text = "Pending TileOPs measurement"
+                    elif catalog_path.exists() and measures[0]['latency_us'] is None:
+                        ratio_text = "Pending baseline"
                     tile_text = '—' if tile is None else _sig_ms(tile / 1000)
                     text.append(f'<tr>{name}<td class="colsep">{cell(dtype)}</td>'
                                 f'<td>{ratio_text}</td><td>{tile_text}</td><td>{names}</td><td>{times}</td>'

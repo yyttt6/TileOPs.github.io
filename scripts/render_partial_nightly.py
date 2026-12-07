@@ -40,6 +40,10 @@ def render_progress(data, out, *, visible_ops=None):
                    f"{full['fresh_cases']} verified workloads · passed.** "
                    f"[Run](https://github.com/yyttt6/TileOPs.github.io/actions/runs/{full['run_id']}). "
                    "The older partial run is retained as [historical evidence](partial-nightly.md).\n\n")
+        if visible_ops is not None and full["registered_operators"] != len(visible_ops):
+            current = (f"Latest published full measurement: [nightly {full['run_id']}]"
+                       f"(https://github.com/yyttt6/TileOPs.github.io/actions/runs/{full['run_id']}). "
+                       "Current catalog coverage is reported below.\n\n")
     else:
         current = summary
     index.write_text(text.replace('# Benchmarks\n\n', '# Benchmarks\n\n' + current, 1))
