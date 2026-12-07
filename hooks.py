@@ -13,8 +13,11 @@ untranslated-page notice.
 """
 from __future__ import annotations
 
+import json
 import os
 import re
+from functools import lru_cache
+from pathlib import Path
 
 # The design pages are mirrored from the TileOPs checkout the workflow makes,
 # and that checkout is this fork (render-benchmarks.yml: `repository:
@@ -56,8 +59,28 @@ def _fallback_notice(page):
     return _FALLBACK_NOTICE.get(building, "")
 
 
+@lru_cache(maxsize=1)
+def _public_operators():
+    catalog = Path(__file__).parent / "data/benchmark-catalog.json"
+    return json.loads(catalog.read_text())["operators"]
+
+
+def _api_family(match):
+    family = match[1]
+    names = [name for name, entry in _public_operators().items() if entry["family"] == family]
+    if not names:
+        raise ValueError(f"Unknown public API family: {family}")
+    return "\n\n".join(
+        f"::: tileops.{family}.{name}\n    options:\n      show_root_heading: true\n"
+        '      heading_level: 2\n      members: ["__init__", "forward"]' for name in names
+    )
+
+
 def on_page_markdown(markdown, page, config, files):
     src = page.file.src_path.replace("\\", "/")
+
+    if src.startswith("api/"):
+        markdown = re.sub(r"<!-- public-operators: (\w+) -->", _api_family, markdown)
 
     if src.startswith("design/"):
         # The design docs link to source files via ../../<repo path>.

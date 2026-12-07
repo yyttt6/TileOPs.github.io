@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from baseline_contracts import comparison_identity
 
 
-def render_progress(data, out):
+def render_progress(data, out, *, visible_ops=None):
     report = data.get('partial_nightly')
     if report is None:
         return
@@ -52,6 +52,8 @@ def render_progress(data, out):
             '| Operator | This run | Planned cases | Refreshed cases |\n',
             '| --- | --- | ---: | ---: |\n']
     for row in operators:
+        if visible_ops is not None and row['op'] not in visible_ops:
+            continue
         assert re.fullmatch(r'[A-Za-z0-9_]+', row['op'])
         fresh = row['cases'] if row['status'] == 'passed' else 0
         page.append(f"| {row['op']} | {labels[row['status']]} | {row['cases']} | {fresh} |\n")

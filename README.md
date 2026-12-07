@@ -14,11 +14,11 @@ and uses the dedicated remote nightly for official Ascend 950 performance result
 pip install mkdocs-material "mkdocstrings[python]" mkdocs-include-markdown-plugin \
   mkdocs-static-i18n jieba pyyaml black
 
-# The API and design pages read from a TileOPs checkout at ./TileOPs. The
-# workflows clone it there; locally, clone it too — or point a symlink at a
-# clone you already have. Either way the path is gitignored.
-git clone --depth 1 https://github.com/yyttt6/TileOPs.git TileOPs
-
+# The design guide includes and current public operator API use different source revisions.
+git clone https://github.com/yyttt6/TileOPs.git TileOPs
+git -C TileOPs checkout 250b2be6447e8c2699940a176103929956b99daa
+git -C TileOPs worktree add --detach ../CatalogTileOPs "$(jq -r .source_commit data/benchmark-catalog.json)"
+bash scripts/render_bench.sh
 mkdocs serve
 ```
 
@@ -160,3 +160,13 @@ The container runner supervisor lives at
 `/opt/tileops-ci/nightly-server2-20261103/start-runner.sh`; it uses a process lock
 and may be restarted without starting a second listener. Device jobs always run
 in the foreground under the shared NPU reservation.
+
+
+### Refresh the public operator inventory
+
+In the CPU development environment of the intended Ascend product revision, run
+`python scripts/benchmark_catalog.py /path/to/product data/benchmark-catalog.json`
+from this site repository. The catalog records the public names, families, case IDs,
+and workload contract hashes. API docstrings are built from that same commit.
+Benchmarks use the catalog for both locales. Measurement history remains available
+in `benchmarks/baseline-cache.json`; the dashboard download is `benchmarks/current-results.json`.
