@@ -8,6 +8,7 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
+from benchmark_catalog import public_rows
 from gen_bench_pages import (
     _MANIFEST_FAMILY,
     DATA_PAGES,
@@ -151,8 +152,6 @@ def render():
             workload.setdefault('tensors', {k: params[k] for k in spec['tensor_names']
                                             if isinstance(params.get(k), list)})
     rows = list(data['rows'])
-    baseline_count = len(rows)
-    baseline_cases = {(r['op'], r['case']) for r in rows}
     identities = set()
     contracts = defaultdict(set)
     for row in rows:
@@ -184,7 +183,8 @@ def render():
         timings[key].add(tile['latency_us'])
         rows.append(dict(library=None, op=tile['op'], case=tile['case'],
                          workload=tile['workload'], latency_us=None, samples=None,
-                         tileops_latency_us=tile['latency_us'], ratio=None))
+                         tileops_latency_us=tile['latency_us'], ratio=None,
+                         **{'tileops_' + k: tile[k] for k in ('samples', 'verified', 'protocol', 'date', 'commit', 'measurement_id') if k in tile}))
     out = ROOT / 'docs/benchmarks'
     out.mkdir(parents=True, exist_ok=True)
     # Old official artifacts can carry infinity in workload parameters. Keep
@@ -199,6 +199,23 @@ def render():
     (out / 'baseline-cache.json').write_text(
         json.dumps(data, ensure_ascii=False, separators=(',', ':'), allow_nan=False) + '\n'
     )
+    # Keep the published source download intact for existing evidence consumers.
+    # Only the current catalog supplies dashboard headings, workload rows and counts.
+    catalog_path = ROOT / 'data/benchmark-catalog.json'
+    manifest_cases = data['manifest_cases']
+    if catalog_path.exists() or data.get('baseline_release'):
+        catalog = json.loads(catalog_path.read_text())
+        rows = public_rows(catalog, rows)
+        manifest_cases = sum(len(op['cases']) for op in catalog['operators'].values())
+        fields = ("op", "case", "workload", "library", "latency_us", "measurement_id", "protocol",
+                  "tileops_latency_us", "tileops_measurement_id", "tileops_commit", "ratio")
+        current = dict(source_commit=catalog['source_commit'], manifest_cases=manifest_cases,
+                       baseline_release=data.get('baseline_release'), full_nightly=data.get('full_nightly'),
+                       rows=[{k: row[k] for k in fields if k in row} for row in rows])
+        (out / 'current-results.json').write_text(
+            json.dumps(current, ensure_ascii=False, separators=(',', ':'), allow_nan=False) + '\n')
+    baseline_cases = {(r['op'], r['case']) for r in rows if r['library'] is not None}
+    baseline_count = sum(r['library'] is not None for r in rows)
     # This view reports cached baselines. The official matched-comparison renderer
     # retains its own admission rules; no synthetic TileOPs measurements are made.
     for path in out.glob('*.md'):
@@ -210,21 +227,20 @@ def render():
     intro = ('Baseline cache progress · Ascend 950DT · snapshot ' + data['frozen_at'] + '\n\n'
              'Latencies are measured results on Ascend 950DT with 32 AI Cores. '
              'Ratio is the fastest listed baseline time divided by TileOPs time. '
-             'A verified matching TileOPs result is required; otherwise **Ratio = NaN** '
-             'and TileOPs latency is **—**. A verified TileOPs timing without an eligible '
-             'baseline is shown with **Ratio = NaN**. '
+             'A ratio requires a matching baseline and a verified TileOPs time. '
              'Gray ratios use torch-eager as their fastest listed alternative.\n\n'
              'Times are in milliseconds. '
              'Platform default clocks; 3 warmups, 15 samples and 1 GiB cache eviction. '
              'Only cache records with complete successful correctness and guard receipts are included. '
              'The most recent eligible measurement per baseline / case is shown.\n\n'
-             '[Download measurements](baseline-cache.json).\n\n')
+             + ('[Download current benchmark results](current-results.json).\n\n' if catalog_path.exists() else '')
+             + '[Download the measurement archive (includes historical names)](baseline-cache.json).\n\n')
     if data.get('publication_notes'):
         intro += '**Measurement update**\n\n' + ''.join(
             '- ' + cell(note) + '\n' for note in data['publication_notes']
         ) + '\n'
     index = ['# Benchmarks\n\n', intro,
-             f"**{len(ops)} operators · {len(baseline_cases)} / {data['manifest_cases']} workloads with a baseline · "
+             f"**{len(ops)} operators · {len(baseline_cases)} / {manifest_cases} workloads with a baseline · "
              f"{baseline_count} baseline measurements.**\n\n",
              f"**Verified TileOPs results: {len(tileops_ops)} operators · {len(tileops_cases)} workloads.**\n\n",
              'Coverage is partial: a measured workload can still have other baselines pending. '
@@ -259,7 +275,7 @@ def render():
                 f"{len({r['op'] for r in selected})} ops, "
                 f"{len({(r['op'], r['case']) for r in selected})} workloads.\n\n",
                 'One table per op, one row per workload and dtype. '
-                'Times are in ms. Ratio compares the fastest listed baseline with the verified TileOPs result; missing results show NaN. '
+                'Times are in ms. Ratio compares the fastest listed baseline with the verified TileOPs result. '
                 '[How these numbers are taken](method.md).\n\n']
         grouped = defaultdict(list)
         for row in selected:
@@ -297,6 +313,10 @@ def render():
                     ratio_text = 'NaN' if tile is None or measures[0]['latency_us'] is None else _ratio_cell(
                         measures[0]['latency_us'] / tile,
                         rated=measures[0]['library'] != 'torch-eager')
+                    if catalog_path.exists() and tile is None:
+                        ratio_text = "Pending TileOPs measurement"
+                    elif catalog_path.exists() and measures[0]['latency_us'] is None:
+                        ratio_text = "Pending baseline"
                     tile_text = '—' if tile is None else _sig_ms(tile / 1000)
                     text.append(f'<tr>{name}<td class="colsep">{cell(dtype)}</td>'
                                 f'<td>{ratio_text}</td><td>{tile_text}</td><td>{names}</td><td>{times}</td>'
@@ -308,7 +328,7 @@ def render():
     assert len(assigned) == len(rows), 'Every published measurement must appear in a family table'
     (out / 'index.md').write_text(''.join(index))
     from render_partial_nightly import render_progress
-    render_progress(data, out)
+    render_progress(data, out, visible_ops=ops)
     print(f'Baseline snapshot: {len(rows)} measurements, {len(cases)} workloads, {len(ops)} operators')
 
 

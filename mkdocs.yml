@@ -47,16 +47,18 @@ nav:
     - RoPE: api/rope.md
     - Linear Attention: api/linear-attention.md
     - Mamba: api/mamba.md
-    - MHC: api/mhc.md
+    - Sequence Modeling: api/sequence-modeling.md
     - Normalization: api/normalization.md
     - Elementwise: api/elementwise.md
     - Reduction: api/reduction.md
     - Convolution: api/convolution.md
     - Pooling: api/pool.md
-    - Dropout: api/dropout.md
     - FFT: api/fft.md
     - Quantization: api/quantization.md
-    - Top-k: api/topk.md
+    - Sampling: api/sampling.md
+    - MoE: api/moe.md
+    - Indexing: api/indexing.md
+    - Transform: api/transform.md
     - Trace: api/trace.md
   - Benchmarks:
     - benchmarks/index.md
@@ -171,7 +173,11 @@ plugins:
             Linear Attention: Linear Attention
             Mamba: Mamba
             FFT: FFT
-            MHC: MHC
+            Sequence Modeling: 序列建模
+            MoE: 混合专家
+            Indexing: 索引
+            Sampling: 采样
+            Transform: 变换
             Top-k: Top-k
             Trace: Trace
             Benchmarks: 性能数据
@@ -182,14 +188,11 @@ plugins:
             Timeline Trace: 时间线追踪
   - include-markdown:
       rewrite_relative_urls: false
-  # `paths` needs a TileOPs checkout at ./TileOPs. Without one, mkdocstrings
-  # cannot import `tileops` and every identifier fails to collect, which aborts
-  # the build with or without `--strict`. The workflows clone it there; locally,
-  # point ./TileOPs at a checkout (a symlink works — it is gitignored).
+  # The API extractor uses the same pinned product revision as the public benchmark catalog.
   - mkdocstrings:
       handlers:
         python:
-          paths: [TileOPs/src]
+          paths: [CatalogTileOPs/src]
           options:
             docstring_style: google
             show_source: false

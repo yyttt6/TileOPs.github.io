@@ -1,0 +1,17 @@
+name: Check out public Ascend operator docstrings
+description: Read the source revision used to generate the public operator catalog.
+runs:
+  using: composite
+  steps:
+    - id: source
+      shell: bash
+      run: |
+        revision=$(jq -er '.source_commit | select(test("^[0-9a-f]{40}$"))' data/benchmark-catalog.json)
+        echo "revision=$revision" >> "$GITHUB_OUTPUT"
+    - uses: actions/checkout@v4
+      with:
+        repository: yyttt6/TileOPs
+        ref: ${{ steps.source.outputs.revision }}
+        path: CatalogTileOPs
+        sparse-checkout: src/tileops
+        persist-credentials: false

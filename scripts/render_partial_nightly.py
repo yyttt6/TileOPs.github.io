@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from baseline_contracts import comparison_identity
 
 
-def render_progress(data, out):
+def render_progress(data, out, *, visible_ops=None):
     report = data.get('partial_nightly')
     if report is None:
         return
@@ -40,6 +40,10 @@ def render_progress(data, out):
                    f"{full['fresh_cases']} verified workloads · passed.** "
                    f"[Run](https://github.com/yyttt6/TileOPs.github.io/actions/runs/{full['run_id']}). "
                    "The older partial run is retained as [historical evidence](partial-nightly.md).\n\n")
+        if visible_ops is not None and full["registered_operators"] != len(visible_ops):
+            current = (f"Latest published full measurement: [nightly {full['run_id']}]"
+                       f"(https://github.com/yyttt6/TileOPs.github.io/actions/runs/{full['run_id']}). "
+                       "Current catalog coverage is reported below.\n\n")
     else:
         current = summary
     index.write_text(text.replace('# Benchmarks\n\n', '# Benchmarks\n\n' + current, 1))
@@ -52,6 +56,8 @@ def render_progress(data, out):
             '| Operator | This run | Planned cases | Refreshed cases |\n',
             '| --- | --- | ---: | ---: |\n']
     for row in operators:
+        if visible_ops is not None and row['op'] not in visible_ops:
+            continue
         assert re.fullmatch(r'[A-Za-z0-9_]+', row['op'])
         fresh = row['cases'] if row['status'] == 'passed' else 0
         page.append(f"| {row['op']} | {labels[row['status']]} | {row['cases']} | {fresh} |\n")

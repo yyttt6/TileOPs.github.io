@@ -96,7 +96,11 @@ def descriptor(case):
     inputs = {k: tensor_descriptor(call.tensors.get(k)) for k in call.signature.inputs}
     dtypes = []
     shapes = []
-    for v in inputs.values():
+    for name, v in inputs.items():
+        if name in getattr(call, "scalars", {}):
+            inputs[name] = call.scalars[name]
+            shapes.append(call.scalars[name])
+            continue
         tensors = v if isinstance(v, list) else [v]
         dtypes.extend(t["dtype"] for t in tensors if t)
         shapes.append([t["shape"] for t in v] if isinstance(v, list) else v["shape"] if v else None)

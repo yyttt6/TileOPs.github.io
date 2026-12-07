@@ -31,14 +31,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          # Ascend fork: upstream deletes/renames Ops on its own schedule, and
-          # docs/api/*.md still lists them, so tracking upstream HEAD turns any
-          # upstream refactor into a build abort here -- caeb6c78 (2026-09-02,
-          # "Remove legacy contiguous GQA and MHA Ops") did exactly that, and it
-          # surfaced on an unrelated push. This fork's checkout moves when we
-          # move it. See PROJECT_STATE 13.84.
           repository: yyttt6/TileOPs
-          # Legacy API/design reference; measured 950 data is fetched separately.
+          # Design and tracing guide includes use this historical documentation revision.
           ref: 250b2be6447e8c2699940a176103929956b99daa
           path: TileOPs
           fetch-depth: 1
@@ -48,6 +42,7 @@ jobs:
             src/tileops
             scripts/nightly_report.py
           sparse-checkout-cone-mode: false
+      - uses: ./.github/actions/checkout-catalog-source
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
