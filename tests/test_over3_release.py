@@ -12,7 +12,7 @@ def snapshot():
 
 
 def test_over3_exact_release_scope_and_unchanged_measurements(snapshot):
-    assert len(snapshot["rows"]) == 8887
+    assert len(snapshot["rows"]) == 8905
     # The separate 100-case release is appended by compose_baselines.
     original = snapshot["rows"][:7735]
     extra = snapshot["rows"][7735:7835]
@@ -93,13 +93,20 @@ def test_published_download_is_strict_json():
         raise ValueError(f"Non-JSON constant: {value}")
 
     data = json.loads(path.read_text(), parse_constant=reject_non_json_constant)
-    assert data["baseline_release"] == "over3-refresh-20261116+upstream12-20261125+torch-compile-20261204"
+    assert data["baseline_release"] == "over3-refresh-20261116+upstream12-20261125+torch-compile-20261204+public-overloads-20261207"
 
 def test_compile_release_has_unique_contracts_receipts_and_windows(snapshot):
-    rows = snapshot["rows"][7835:]
+    rows = snapshot["rows"][7835:8887]
     assert len(rows) == len({row["measurement_id"] for row in rows}) == 1052
     assert all(row["library"] == "torch.compile" and row["samples"] == 15 for row in rows)
     evidence = [row["baseline_evidence"] for row in rows]
     assert len({e["contract_sha256"] for e in evidence}) == 1052
     assert all(len(e["window_sha256"]) == 15 for e in evidence)
     assert len({w for e in evidence for w in e["window_sha256"]}) == 15780
+
+def test_public_overload_rows_have_distinct_guarded_windows(snapshot):
+    rows = snapshot["rows"][8887:]
+    assert len(rows) == len({r["measurement_id"] for r in rows}) == 18
+    assert {r["op"] for r in rows} == {"ClampFwdOp", "LerpFwdOp", "MaskedFillFwdOp"}
+    assert all(r["samples"] == 15 and len(r["profile_sha256"]) == 15 and len(r["guard_sha256"]) == 64 for r in rows)
+    assert len({w for r in rows for w in r["profile_sha256"]}) == 270
