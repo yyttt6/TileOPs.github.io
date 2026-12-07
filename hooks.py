@@ -82,6 +82,10 @@ def on_page_markdown(markdown, page, config, files):
     if src.startswith("api/"):
         markdown = re.sub(r"<!-- public-operators: (\w+) -->", _api_family, markdown)
 
+    if src.startswith("performance-guides/trace-timeline"):
+        # The historical guide uses the earlier path of the same tracer class.
+        markdown = markdown.replace("#tileops.trace.api._Trace.", "#tileops.trace._api._Trace.")
+
     if src.startswith("design/"):
         # The design docs link to source files via ../../<repo path>.
         # Redirect those to GitHub so they resolve from the published site.
