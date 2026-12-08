@@ -70,6 +70,7 @@ Target `ascend950-v0.1.0`. Include the operator name, its contract, the case cou
 - **Correctness.** Link the device run. Verify that the measured source corresponds to the current PR, every manifest case passed, the guard was valid and the source stayed unchanged during measurement.
 - **Performance.** For every case, compare qualifying baselines with the same inputs, dtypes, parameters, mathematical semantics and timed scope. Report TileOPs latency, the fastest qualifying baseline latency and their ratio (baseline time divided by TileOPs time). Review requires at least 0.8× on every case. Include the lowest ratio and its case ID in the PR.
 - **Missing baseline.** List affected case IDs, input contracts and candidate reference libraries. Ask the baseline maintainer to measure them or verify an exact match to existing records. Rerun once the qualified records are in the snapshot pinned by PR CI. Reference outputs verify numerics. A performance comparison needs measured latency for the corresponding implementation. [CI comparison logic][performance]
+- **Contribute a missing comparator.** Follow [the Ascend baseline guide](adding-ascend-baseline.md) to implement, measure and submit it yourself.
 
 After merge, the [benchmarks page](benchmarks/index.md) shows the result by family once a full nightly containing your commit has been measured and published. Check the measurement revision and run on the page.
 

@@ -70,6 +70,7 @@ PR 目标分支选 `ascend950-v0.1.0`，写明算子名、合同、case 数及�
 - **正确性**：附设备 run 链接，确认实际受测源码对应当前 PR，全部 manifest case 都通过，guard 有效，测量期间源码一致。
 - **性能**：每个 case 使用相同输入、dtype、参数、数学语义和计时范围的合格 baseline。记录 TileOPs 耗时、最快合格 baseline 耗时，以及两者之比（baseline 耗时 ÷ TileOPs 耗时）。Reviewer 按每个 case ≥ 0.8× 验收；在 PR 里列出最小比值和对应 case。
 - **缺 baseline 时**：列出缺对照的 case ID、输入合同及候选参考库，交给 baseline 维护者补测或核实已有记录的精确匹配。确认 PR CI 固定的 baseline 快照已包含合格记录，再复验。正确性用的参考输出只能证明数值结果，性能比较需要对应实现的真实计时。[CI 比对逻辑][performance]
+- **自己补对照。** [提交 Ascend 性能 baseline](adding-ascend-baseline.md) 列出了实现、测量、回放和提交步骤。
 
 合并后，等包含该提交的全量 nightly 完成并发布，即可在[性能页面](benchmarks/index.md)按 family 查到结果。查阅页面时，核对该轮的测量源码和 run。
 
