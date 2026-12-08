@@ -234,6 +234,7 @@ def render():
              'Only cache records with complete successful correctness and guard receipts are included. '
              'The most recent eligible measurement per baseline / case is shown.\n\n'
              + ('[Download current benchmark results](current-results.json).\n\n' if catalog_path.exists() else '')
+             + '[Contribute an Ascend baseline / 提交性能对照](../adding-ascend-baseline.md).\n\n'
              + '[Download the measurement archive (includes historical names)](baseline-cache.json).\n\n')
     if data.get('publication_notes'):
         intro += '**Measurement update**\n\n' + ''.join(
