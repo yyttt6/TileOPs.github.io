@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 from ascend950_snapshot import seal
-from nightly_snapshot import build_cache, validate
+from nightly_snapshot import build_cache, receipt_directory, validate
 
 HERE = Path(__file__).resolve().parent
 
@@ -57,6 +57,29 @@ def select_operators(selection, requested):
     if not ops or len(ops) != len(set(ops)):
         raise ValueError("Operator selection must be nonempty and contain no duplicates")
     return ops
+
+
+def fd_visibility_failure(code, guard):
+    """Only a completed workload with a pure FD-permission observation failure can retry."""
+    failure = guard.get("failure_snapshot", {})
+    sample = failure.get("sample", {})
+    errors = sample.get("proc_fd_errors", [])
+    return (
+        code == guard.get("exit_code") == 78
+        and guard.get("phase") == "finished"
+        and guard.get("visibility_lost") is True
+        and guard.get("conflict_detected") is False
+        and guard.get("performance_valid") is False
+        and guard.get("workload_completed") is True
+        and guard.get("workload_exit_code") == 0
+        and failure.get("kind") == "device_visibility_lost"
+        and sample.get("health") == {"rc": 0, "value": 0}
+        and sample.get("pid_query_rc") == 0
+        and sample.get("errors") == []
+        and bool(errors)
+        and all(e.get("errno") in (1, 13) for e in errors)
+        and {e.get("pid") for e in errors} == set(sample.get("unreadable_proc_pids", []))
+    )
 
 
 def main():
@@ -110,6 +133,8 @@ def main():
             "14400",  # Keep the FIFO ticket while a preceding 4h reservation completes.
             "--timeout",
             "14400",
+            "--receipt",
+            str(out / f"{op}-attempt{attempt}.guard.json"),
             "--",
             sys.executable,
             str(HERE / "nightly_device.py"),
@@ -138,7 +163,18 @@ def main():
         )
         return r.returncode
 
-    assert run("__list__", out / "selection.json") == 0
+    listing = out / "__list__-attempt0.json"
+    code = run("__list__", listing)
+    listing_guard = out / "__list__-attempt0.guard.json"
+    if (
+        code
+        and listing_guard.is_file()
+        and fd_visibility_failure(code, json.loads(listing_guard.read_bytes()))
+    ):
+        listing = out / "__list__-attempt1.json"
+        code = run("__list__", listing, attempt=1)
+    assert code == 0, f"Nightly registration failed (guard {code})"
+    listing.replace(out / "selection.json")
     selection = json.loads((out / "selection.json").read_text())
     ops = select_operators(selection, a.operators)
     write(out / "plan.json", dict(commit=commit, operators=ops, started_at=started))
@@ -150,16 +186,77 @@ def main():
     frozen_sources = None
     live = {}
     batch_number = 0
+
+    def measure_batch(names, label, *, retry=False):
+        outputs = {name: out / (f"{name}-retry1" if retry else name) for name in names}
+        owner = f"nightly/{os.environ['GITHUB_RUN_ID']}/{label}"
+        report = run_batch(
+            a.source,
+            [dict(op=name, output=str(path)) for name, path in outputs.items()],
+            out,
+            label,
+            owner,
+            timer=current_identity["timer"],
+        )
+        timings.append(
+            dict(
+                batch=names,
+                label=label,
+                guard_exit_code=report["code"],
+                elapsed_seconds=report["seconds"],
+            )
+        )
+        write(
+            out / "timing.json",
+            dict(started_at=started, elapsed_seconds=time.monotonic() - start, stages=timings),
+        )
+        records = {v["op"]: v for v in report["worker"].get("records", [])}
+        for name, target in outputs.items():
+            if name not in records and report["code"] == 0:
+                continue  # The worker stopped early; untouched operators start in a fresh process.
+            result = (
+                json.loads((target / "result.json").read_bytes())
+                if (target / "result.json").is_file()
+                else {}
+            )
+            hardware = (
+                json.loads((target / "hardware.json").read_bytes())
+                if (target / "hardware.json").is_file()
+                else {}
+            )
+            attempts = list(live[name]["attempts"]) if retry else []
+            attempt = len(attempts)
+            attempts.append(
+                dict(
+                    attempt=attempt,
+                    directory=target.name,
+                    batch=label,
+                    guard_exit_code=report["code"],
+                    guard_receipt=report["guard_receipt"],
+                    guard_sha256=report["guard_sha256"],
+                )
+            )
+            receipt = dict(
+                guard_exit_code=report["code"],
+                result=result,
+                hardware=hardware,
+                measurement_run_id=os.environ["GITHUB_RUN_ID"],
+                batch=label,
+                guard_metadata=report["guard"],
+                guard_receipt=report["guard_receipt"],
+                guard_sha256=report["guard_sha256"],
+                attempts=attempts,
+                selected_attempt=attempt,
+            )
+            live[name] = receipts[name] = receipt
+        write(out / "receipts.json", receipts)
+
     for op_index, op in enumerate(ops):
         saved = prior.get(op, {})
         if saved.get("guard_exit_code") == 0 and saved.get("result", {}).get("status") == "passed":
             assert saved["hardware"] == selection["hardware"], "Checkpoint hardware mismatch"
             assert not saved["result"]["failed"] and not saved["result"]["source_changed"]
-            directory = saved.get("attempts", [{}])[saved.get("selected_attempt", 0)].get(
-                "directory", op
-            )
-            origin = (a.resume / directory).resolve()
-            assert origin.is_relative_to(a.resume)
+            origin = receipt_directory(a.resume, op, saved)
             target = out / op
             shutil.copytree(origin, target)
             code, result = 0, saved["result"]
@@ -184,58 +281,32 @@ def main():
                 batch = groups(available, a.batch_size)[0]
                 label = f"batch-{batch_number:04d}"
                 batch_number += 1
-                report = run_batch(
-                    a.source,
-                    [dict(op=name, output=str(out / name)) for name in batch],
-                    out,
-                    label,
-                    f"nightly/{os.environ['GITHUB_RUN_ID']}/{label}",
-                    timer=current_identity["timer"],
-                )
-                timings.append(
-                    dict(
-                        batch=batch,
-                        guard_exit_code=report["code"],
-                        elapsed_seconds=report["seconds"],
-                    )
-                )
-                write(
-                    out / "timing.json",
-                    dict(
-                        started_at=started, elapsed_seconds=time.monotonic() - start, stages=timings
-                    ),
-                )
-                completed = {item["op"] for item in report["worker"].get("records", [])}
-                for name in batch:
-                    target = out / name
-                    if name not in completed and report["code"] == 0:
-                        continue  # An earlier operator failed; start untouched work in a fresh process.
-                    result = (
-                        json.loads((target / "result.json").read_text())
-                        if (target / "result.json").exists()
-                        else {}
-                    )
-                    receipt = dict(
-                        guard_exit_code=report["code"],
-                        result=result,
-                        hardware=json.loads((target / "hardware.json").read_text())
-                        if (target / "hardware.json").exists()
-                        else {},
-                        measurement_run_id=os.environ["GITHUB_RUN_ID"],
-                        batch=label,
-                        guard_metadata=report["guard"],
-                        guard_receipt=report["guard_receipt"],
-                        guard_sha256=report["guard_sha256"],
-                        attempts=[dict(attempt=0, directory=name)],
-                        selected_attempt=0,
-                    )
-                    live[name] = receipt
-                    receipts[name] = receipt
-                write(
-                    out / "receipts.json", receipts
-                )  # Only completed guards produce reusable checkpoints.
-            target = out / op
+                # Isolate operators previously invalidated by an observation gap on explicit resume.
+                if fd_visibility_failure(
+                    saved.get("guard_exit_code"), saved.get("guard_metadata", {})
+                ):
+                    batch = [op]
+                else:
+                    for index, name in enumerate(batch[1:], 1):
+                        prev = prior.get(name, {})
+                        if fd_visibility_failure(
+                            prev.get("guard_exit_code"), prev.get("guard_metadata", {})
+                        ):
+                            batch = batch[:index]
+                            break
+                measure_batch(batch, label)
             receipt = live[op]
+            result = receipt["result"]
+            if (
+                result.get("status") == "passed"
+                and result.get("failed") == 0
+                and result.get("source_changed") is False
+                and fd_visibility_failure(receipt["guard_exit_code"], receipt["guard_metadata"])
+            ):
+                # Never accept the invalid samples. Rerun this operator once, under a new guard.
+                measure_batch([op], f"{receipt['batch']}-retry-{op}", retry=True)
+                receipt = live[op]
+            target = receipt_directory(out, op, receipt)
             code, result = receipt["guard_exit_code"], receipt["result"]
             receipts[op] = receipt
 
