@@ -18,6 +18,16 @@ def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def receipt_directory(root, op, receipt):
+    """Resolve the selected attempt, including receipts predating retry directories."""
+    attempts = receipt.get("attempts", [{}])
+    directory = attempts[receipt.get("selected_attempt", 0)].get("directory", op)
+    target = (root / directory).resolve()
+    if not target.is_relative_to(root.resolve()):
+        raise ValueError(f"Attempt directory escapes evidence root: {directory}")
+    return target
+
+
 def contract_params(op, params):
     """Normalize the cache's JSON-safe infinity encoding for vector norm ord only."""
     normalized = dict(params)

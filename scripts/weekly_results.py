@@ -447,6 +447,7 @@ def archive_report(evidence, source, baseline, toolchain, destination, run_id, a
     else:
         # Incomplete batches do not establish valid timing for the weekly summary.
         from complete_profile import replay_coverage
+        from nightly_snapshot import receipt_directory
 
         release = read(baseline / "latest-release.json")
         raw = (baseline / "snapshot.json").read_bytes()
@@ -456,7 +457,7 @@ def archive_report(evidence, source, baseline, toolchain, destination, run_id, a
         for op in selection["operators"]:
             if not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", op):
                 raise ValueError("Invalid operator identifier")
-            file = evidence / op / "results.jsonl"
+            file = receipt_directory(evidence, op, receipts.get(op, {})) / "results.jsonl"
             if file.is_file():
                 for line in file.read_text().splitlines():
                     v = json.loads(line)
