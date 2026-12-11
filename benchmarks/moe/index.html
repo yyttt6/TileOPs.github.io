@@ -1,0 +1,3316 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="High-performance LLM operator library built on TileLang">
+      
+      
+      
+        <link rel="canonical" href="https://yyttt6.github.io/TileOPs.github.io/benchmarks/moe/">
+      
+      
+        <link rel="prev" href="../attention/">
+      
+      
+        <link rel="next" href="../sampling/">
+      
+      
+        
+          <link rel="alternate" href="./" hreflang="en">
+        
+          <link rel="alternate" href="../../zh/benchmarks/moe/" hreflang="zh">
+        
+      
+      
+      <link rel="icon" href="../../assets/logo.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>MoE - TileOPs</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Hanken+Grotesk:300,300i,400,400i,700,700i%7CSpace+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Hanken Grotesk";--md-code-font:"Space Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../assets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="teal">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#moe" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="TileOPs" class="md-header__button md-logo" aria-label="TileOPs" data-md-component="logo">
+      
+  <img src="../../assets/logo.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            TileOPs
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              MoE
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../zh/benchmarks/moe/" hreflang="zh" class="md-select__link">
+              简体中文
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/yyttt6/TileOPs" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    yyttt6/TileOPs
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="TileOPs" class="md-nav__button md-logo" aria-label="TileOPs" data-md-component="logo">
+      
+  <img src="../../assets/logo.png" alt="logo">
+
+    </a>
+    TileOPs
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/yyttt6/TileOPs" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    yyttt6/TileOPs
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../user-guide/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Guide
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../manifest/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Writing a Spec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../new-op/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Adding an Op
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adding-ascend-baseline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing an Ascend baseline
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../timing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Timing Benchmarks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../torch-compile/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Using torch.compile
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Adding a Backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../api/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/linear-algebra/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GEMM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/attention/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Attention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/rope/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RoPE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/linear-attention/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Linear Attention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/mamba/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mamba
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/sequence-modeling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sequence Modeling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/normalization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Normalization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/elementwise/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Elementwise
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/reduction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/convolution/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Convolution
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/pool/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pooling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/fft/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FFT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/quantization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quantization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/sampling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sampling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/moe/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MoE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/indexing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Indexing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/transform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transform
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/trace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trace
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmarks
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Benchmarks
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../elementwise/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Elementwise
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rope/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RoPE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reduction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../normalization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Normalization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../conv-pool/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conv &amp; Pool
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gemm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GEMM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quantization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quantization &amp; Dequantization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../attention/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Attention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MoE
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MoE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#fusedmoeexpertsfwd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FusedMoEExpertsFwd
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fusedmoefwd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FusedMoEFwd
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fusedmoesharedexpertfwd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FusedMoESharedExpertFwd
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fusedtopkfwd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FusedTopKFwd
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#indexedexpertmlpfwd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        IndexedExpertMLPFwd
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#moeexpertmlpfwd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MoEExpertMLPFwd
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#moegroupedgemmfp8fwd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MoEGroupedGEMMFP8Fwd
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#moegroupedgemmfwd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MoEGroupedGEMMFwd
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#moegroupedgemmmxfp4fwd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MoEGroupedGEMMMXFP4Fwd
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#moepermutealignfwd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MoEPermuteAlignFwd
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#moepostpermutefwd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MoEPostPermuteFwd
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#moeprepermutefwd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MoEPrePermuteFwd
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sharedexpertmlpfwd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SharedExpertMLPFwd
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sampling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sampling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../linear-attention/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Linear Attention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ssm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SSM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../other/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Other
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../method/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How these numbers are taken
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../partial-nightly/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Partial nightly results
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../performance-guides/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance Guides
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Performance Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance-guides/trace-timeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Timeline Trace
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../performance-guides/memory-bound/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory-Bound Kernels
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5_3" id="__nav_5_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Memory-Bound Kernels
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance-guides/memory-bound/global-memory-access/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Global Memory Access
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../performance-guides/memory-bound/shared-memory-access/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shared Memory Access
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../design/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../design/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../design/manifest/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Manifest
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../design/ops-design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Op Interfaces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../design/ops-design-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Slot Rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../design/roofline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roofline
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../design/testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../design/trust-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trust Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#fusedmoeexpertsfwd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FusedMoEExpertsFwd
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fusedmoefwd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FusedMoEFwd
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fusedmoesharedexpertfwd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FusedMoESharedExpertFwd
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fusedtopkfwd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FusedTopKFwd
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#indexedexpertmlpfwd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        IndexedExpertMLPFwd
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#moeexpertmlpfwd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MoEExpertMLPFwd
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#moegroupedgemmfp8fwd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MoEGroupedGEMMFP8Fwd
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#moegroupedgemmfwd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MoEGroupedGEMMFwd
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#moegroupedgemmmxfp4fwd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MoEGroupedGEMMMXFP4Fwd
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#moepermutealignfwd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MoEPermuteAlignFwd
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#moepostpermutefwd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MoEPostPermuteFwd
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#moeprepermutefwd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MoEPrePermuteFwd
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sharedexpertmlpfwd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SharedExpertMLPFwd
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="moe">MoE<a class="headerlink" href="#moe" title="Permanent link">&para;</a></h1>
+<p>13 ops, 156 workloads.</p>
+<p>One table per op, one row per workload and dtype. Times are in ms. Ratio compares the fastest listed baseline with the verified TileOPs result. <a href="../method/">How these numbers are taken</a>.</p>
+<h2 id="fusedmoeexpertsfwd">FusedMoEExpertsFwd<a class="headerlink" href="#fusedmoeexpertsfwd" title="Permanent link">&para;</a></h2>
+<div class="wl-key"><ul class="wl-rows">
+<li><code class="wl-id">ds-<wbr>v3-<wbr>decode</code><span class="wl-delta">hidden_states: [512, 7168]; output: [512, 7168]; topk_ids: [512, 8]; topk_weights: [512, 8]; w_down: [256, 7168, 2048]; w_gate_up: [256, 4096, 7168] · dtype=bf16, f16</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>prefill</code><span class="wl-delta">hidden_states: [4096, 7168]; output: [4096, 7168]; topk_ids: [4096, 8]; topk_weights: [4096, 8]; w_down: [256, 7168, 2048]; w_gate_up: [256, 4096, 7168] · dtype=bf16, f16</span></li>
+<li><code class="wl-id">gpt-<wbr>oss-<wbr>120b-<wbr>decode</code><span class="wl-delta">b_down: [128, 2880]; b_gate_up: [128, 5760]; hidden_states: [64, 2880]; output: [64, 2880]; topk_ids: [64, 4]; topk_weights: [64, 4]; w_down: [128, 2880, 2880]; w_gate_up: [128, 5760, 2880] · dtype=bf16</span></li>
+<li><code class="wl-id">gpt-<wbr>oss-<wbr>120b-<wbr>prefill</code><span class="wl-delta">b_down: [128, 2880]; b_gate_up: [128, 5760]; hidden_states: [4096, 2880]; output: [4096, 2880]; topk_ids: [4096, 4]; topk_weights: [4096, 4]; w_down: [128, 2880, 2880]; w_gate_up: [128, 5760, 2880] · dtype=bf16</span></li>
+<li><code class="wl-id">gpt-<wbr>oss-<wbr>20b-<wbr>prefill</code><span class="wl-delta">b_down: [32, 2880]; b_gate_up: [32, 5760]; hidden_states: [1024, 2880]; output: [1024, 2880]; topk_ids: [1024, 4]; topk_weights: [1024, 4]; w_down: [32, 2880, 2880]; w_gate_up: [32, 5760, 2880] · dtype=bf16</span></li>
+<li><code class="wl-id">qwen3-<wbr>235b-<wbr>decode</code><span class="wl-delta">hidden_states: [512, 4096]; output: [512, 4096]; topk_ids: [512, 8]; topk_weights: [512, 8]; w_down: [128, 4096, 1536]; w_gate_up: [128, 3072, 4096] · dtype=bf16, f16</span></li>
+<li><code class="wl-id">qwen3-<wbr>235b-<wbr>prefill</code><span class="wl-delta">hidden_states: [4096, 4096]; output: [4096, 4096]; topk_ids: [4096, 8]; topk_weights: [4096, 8]; w_down: [128, 4096, 1536]; w_gate_up: [128, 3072, 4096] · dtype=bf16, f16</span></li>
+</ul></div>
+
+<table>
+<thead>
+<tr>
+<th rowspan="2">Workload</th>
+<th rowspan="2" class="colsep">dtype</th>
+<th>Ratio</th>
+<th>Device time</th>
+<th colspan="2">Alternatives</th>
+<th>Throughput</th>
+<th>SOL</th>
+<th>Bound</th>
+</tr>
+<tr>
+<th class="subhead">alt / ours</th>
+<th class="subhead">ms</th>
+<th class="subhead">name</th>
+<th class="subhead">ms</th>
+<th class="subhead">TFLOP/s</th>
+<th class="subhead">of ceiling</th>
+<th class="subhead">by</th>
+</tr>
+</thead>
+<tbody>
+<tr><td class="wl-name" rowspan="2"><code>ds-<wbr>v3-<wbr>decode</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">3.69×</span></td><td>12.8825</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>47.5621<br><span class="alt-slow">103.3701</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f16</td><td><span class="perf-unrated">3.69×</span></td><td>12.8867</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>47.5649<br><span class="alt-slow">103.3609</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="2"><code>ds-<wbr>v3-<wbr>prefill</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">7.25×</span></td><td>21.1460</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>153.2720<br><span class="alt-slow">346.8008</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f16</td><td><span class="perf-unrated">7.25×</span></td><td>21.1480</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>153.3226<br><span class="alt-slow">346.8143</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>gpt-<wbr>oss-<wbr>120b-<wbr>decode</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">3.46×</span></td><td>3.8694</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>13.3816<br><span class="alt-slow">22.0760</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>gpt-<wbr>oss-<wbr>120b-<wbr>prefill</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">3.19×</span></td><td>15.8426</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>50.5450<br><span class="alt-slow">103.9794</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>gpt-<wbr>oss-<wbr>20b-<wbr>prefill</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">3.18×</span></td><td>3.9040</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>12.3965<br><span class="alt-slow">26.4280</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="2"><code>qwen3-<wbr>235b-<wbr>decode</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">7.80×</span></td><td>2.0509</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>15.9885<br><span class="alt-slow">29.2801</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f16</td><td><span class="perf-unrated">5.92×</span></td><td>2.6992</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>15.9752<br><span class="alt-slow">29.0989</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="2"><code>qwen3-<wbr>235b-<wbr>prefill</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">10.21×</span></td><td>5.9648</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>60.9264<br><span class="alt-slow">128.4254</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f16</td><td><span class="perf-unrated">6.09×</span></td><td>10.0064</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>60.9456<br><span class="alt-slow">129.2149</span></td><td>·</td><td>·</td><td>·</td></tr>
+</tbody>
+</table>
+
+<h2 id="fusedmoefwd">FusedMoEFwd<a class="headerlink" href="#fusedmoefwd" title="Permanent link">&para;</a></h2>
+<div class="wl-key"><ul class="wl-rows">
+<li><code class="wl-id">ds-<wbr>v3-<wbr>grouped-<wbr>decode</code><span class="wl-delta">correction_bias: [256]; gating_output: [512, 256]; hidden_states: [512, 7168]; output: [512, 7168]; w_down: [256, 7168, 2048]; w_gate_up: [256, 4096, 7168] · dtype=bf16</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>grouped-<wbr>prefill</code><span class="wl-delta">correction_bias: [256]; gating_output: [4096, 256]; hidden_states: [4096, 7168]; output: [4096, 7168]; w_down: [256, 7168, 2048]; w_gate_up: [256, 4096, 7168] · dtype=bf16</span></li>
+<li><code class="wl-id">gpt-<wbr>oss-<wbr>120b-<wbr>decode</code><span class="wl-delta">b_down: [128, 2880]; b_gate_up: [128, 5760]; gating_output: [64, 128]; hidden_states: [64, 2880]; output: [64, 2880]; w_down: [128, 2880, 2880]; w_gate_up: [128, 5760, 2880] · dtype=bf16</span></li>
+<li><code class="wl-id">gpt-<wbr>oss-<wbr>120b-<wbr>prefill</code><span class="wl-delta">b_down: [128, 2880]; b_gate_up: [128, 5760]; gating_output: [4096, 128]; hidden_states: [4096, 2880]; output: [4096, 2880]; w_down: [128, 2880, 2880]; w_gate_up: [128, 5760, 2880] · dtype=bf16</span></li>
+<li><code class="wl-id">gpt-<wbr>oss-<wbr>20b-<wbr>prefill</code><span class="wl-delta">b_down: [32, 2880]; b_gate_up: [32, 5760]; gating_output: [1024, 32]; hidden_states: [1024, 2880]; output: [1024, 2880]; w_down: [32, 2880, 2880]; w_gate_up: [32, 5760, 2880] · dtype=bf16</span></li>
+<li><code class="wl-id">kimi-<wbr>k2-<wbr>decode</code><span class="wl-delta">correction_bias: [256]; gating_output: [512, 256]; hidden_states: [512, 7168]; output: [512, 7168]; w_down: [256, 7168, 2048]; w_gate_up: [256, 4096, 7168] · dtype=bf16</span></li>
+<li><code class="wl-id">kimi-<wbr>k2-<wbr>prefill</code><span class="wl-delta">correction_bias: [256]; gating_output: [4096, 256]; hidden_states: [4096, 7168]; output: [4096, 7168]; w_down: [256, 7168, 2048]; w_gate_up: [256, 4096, 7168] · dtype=bf16</span></li>
+<li><code class="wl-id">qwen3-<wbr>235b-<wbr>decode</code><span class="wl-delta">gating_output: [512, 128]; hidden_states: [512, 4096]; output: [512, 4096]; w_down: [128, 4096, 1536]; w_gate_up: [128, 3072, 4096] · dtype=bf16, f16</span></li>
+<li><code class="wl-id">qwen3-<wbr>235b-<wbr>prefill</code><span class="wl-delta">gating_output: [4096, 128]; hidden_states: [4096, 4096]; output: [4096, 4096]; w_down: [128, 4096, 1536]; w_gate_up: [128, 3072, 4096] · dtype=bf16</span></li>
+<li><code class="wl-id">qwen3-<wbr>30b-<wbr>decode-<wbr>b1</code><span class="wl-delta">gating_output: [1, 128]; hidden_states: [1, 2048]; output: [1, 2048]; w_down: [128, 2048, 768]; w_gate_up: [128, 1536, 2048] · dtype=bf16</span></li>
+<li><code class="wl-id">qwen3-<wbr>30b-<wbr>decode-<wbr>b32</code><span class="wl-delta">gating_output: [32, 128]; hidden_states: [32, 2048]; output: [32, 2048]; w_down: [128, 2048, 768]; w_gate_up: [128, 1536, 2048] · dtype=bf16</span></li>
+</ul></div>
+
+<table>
+<thead>
+<tr>
+<th rowspan="2">Workload</th>
+<th rowspan="2" class="colsep">dtype</th>
+<th>Ratio</th>
+<th>Device time</th>
+<th colspan="2">Alternatives</th>
+<th>Throughput</th>
+<th>SOL</th>
+<th>Bound</th>
+</tr>
+<tr>
+<th class="subhead">alt / ours</th>
+<th class="subhead">ms</th>
+<th class="subhead">name</th>
+<th class="subhead">ms</th>
+<th class="subhead">TFLOP/s</th>
+<th class="subhead">of ceiling</th>
+<th class="subhead">by</th>
+</tr>
+</thead>
+<tbody>
+<tr><td class="wl-name" rowspan="1"><code>ds-<wbr>v3-<wbr>grouped-<wbr>decode</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">3.22×</span></td><td>12.1088</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>39.0338<br><span class="alt-slow">104.4488</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>ds-<wbr>v3-<wbr>grouped-<wbr>prefill</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">6.95×</span></td><td>21.3350</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>148.3121<br><span class="alt-slow">343.3705</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>gpt-<wbr>oss-<wbr>120b-<wbr>decode</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">3.49×</span></td><td>3.7082</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>12.9468<br><span class="alt-slow">22.0861</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>gpt-<wbr>oss-<wbr>120b-<wbr>prefill</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">3.17×</span></td><td>15.9052</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>50.4613<br><span class="alt-slow">103.4610</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>gpt-<wbr>oss-<wbr>20b-<wbr>prefill</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">3.17×</span></td><td>3.9443</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>12.5120<br><span class="alt-slow">26.9694</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>kimi-<wbr>k2-<wbr>decode</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">3.16×</span></td><td>11.9090</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>37.5797<br><span class="alt-slow">102.2901</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>kimi-<wbr>k2-<wbr>prefill</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">6.84×</span></td><td>21.0385</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>143.8555<br><span class="alt-slow">345.7477</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="2"><code>qwen3-<wbr>235b-<wbr>decode</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">7.88×</span></td><td>2.0181</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>15.9127<br><span class="alt-slow">28.9162</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f16</td><td><span class="perf-unrated">5.89×</span></td><td>2.7069</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>15.9540<br><span class="alt-slow">28.9837</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>qwen3-<wbr>235b-<wbr>prefill</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">10.14×</span></td><td>6.0062</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>60.8980<br><span class="alt-slow">132.0303</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>qwen3-<wbr>30b-<wbr>decode-<wbr>b1</code></td><td class="colsep">bf16</td><td><span class="perf-ahead">6.63×</span></td><td>0.0386</td><td><code>torch.compile</code><br><span class="alt-slow"><code>torch-eager</code></span></td><td>0.2559<br><span class="alt-slow">0.6521</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>qwen3-<wbr>30b-<wbr>decode-<wbr>b32</code></td><td class="colsep">bf16</td><td><span class="perf-ahead">7.97×</span></td><td>0.4918</td><td><code>torch.compile</code><br><span class="alt-slow"><code>torch-eager</code></span></td><td>3.9215<br><span class="alt-slow">5.2693</span></td><td>·</td><td>·</td><td>·</td></tr>
+</tbody>
+</table>
+
+<h2 id="fusedmoesharedexpertfwd">FusedMoESharedExpertFwd<a class="headerlink" href="#fusedmoesharedexpertfwd" title="Permanent link">&para;</a></h2>
+<div class="wl-key"><ul class="wl-rows">
+<li><code class="wl-id">ds-<wbr>v3-<wbr>grouped-<wbr>t1</code><span class="wl-delta">correction_bias: [256]; gating_output: [1, 256]; hidden_states: [1, 7168]; routed_output: [1, 7168]; shared_output: [1, 7168]; shared_w_down: [7168, 2048]; shared_w_gate_up: [4096, 7168]; w_down: [256, 7168, 2048]; w_gate_up: [256, 4096, 7168] · dtype=bf16</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>grouped-<wbr>t128</code><span class="wl-delta">correction_bias: [256]; gating_output: [128, 256]; hidden_states: [128, 7168]; routed_output: [128, 7168]; shared_output: [128, 7168]; shared_w_down: [7168, 2048]; shared_w_gate_up: [4096, 7168]; w_down: [256, 7168, 2048]; w_gate_up: [256, 4096, 7168] · dtype=bf16</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>grouped-<wbr>t2048</code><span class="wl-delta">correction_bias: [256]; gating_output: [2048, 256]; hidden_states: [2048, 7168]; routed_output: [2048, 7168]; shared_output: [2048, 7168]; shared_w_down: [7168, 2048]; shared_w_gate_up: [4096, 7168]; w_down: [256, 7168, 2048]; w_gate_up: [256, 4096, 7168] · dtype=bf16</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>grouped-<wbr>t32</code><span class="wl-delta">correction_bias: [256]; gating_output: [32, 256]; hidden_states: [32, 7168]; routed_output: [32, 7168]; shared_output: [32, 7168]; shared_w_down: [7168, 2048]; shared_w_gate_up: [4096, 7168]; w_down: [256, 7168, 2048]; w_gate_up: [256, 4096, 7168] · dtype=bf16, f16</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>grouped-<wbr>t4096</code><span class="wl-delta">correction_bias: [256]; gating_output: [4096, 256]; hidden_states: [4096, 7168]; routed_output: [4096, 7168]; shared_output: [4096, 7168]; shared_w_down: [7168, 2048]; shared_w_gate_up: [4096, 7168]; w_down: [256, 7168, 2048]; w_gate_up: [256, 4096, 7168] · dtype=bf16</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>grouped-<wbr>t512</code><span class="wl-delta">correction_bias: [256]; gating_output: [512, 256]; hidden_states: [512, 7168]; routed_output: [512, 7168]; shared_output: [512, 7168]; shared_w_down: [7168, 2048]; shared_w_gate_up: [4096, 7168]; w_down: [256, 7168, 2048]; w_gate_up: [256, 4096, 7168] · dtype=bf16</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>grouped-<wbr>t64</code><span class="wl-delta">correction_bias: [256]; gating_output: [64, 256]; hidden_states: [64, 7168]; routed_output: [64, 7168]; shared_output: [64, 7168]; shared_w_down: [7168, 2048]; shared_w_gate_up: [4096, 7168]; w_down: [256, 7168, 2048]; w_gate_up: [256, 4096, 7168] · dtype=bf16</span></li>
+<li><code class="wl-id">glm45-<wbr>t1</code><span class="wl-delta">correction_bias: [160]; gating_output: [1, 160]; hidden_states: [1, 5120]; routed_output: [1, 5120]; shared_output: [1, 5120]; shared_w_down: [5120, 1536]; shared_w_gate_up: [3072, 5120]; w_down: [160, 5120, 1536]; w_gate_up: [160, 3072, 5120] · dtype=bf16</span></li>
+<li><code class="wl-id">glm45-<wbr>t128</code><span class="wl-delta">correction_bias: [160]; gating_output: [128, 160]; hidden_states: [128, 5120]; routed_output: [128, 5120]; shared_output: [128, 5120]; shared_w_down: [5120, 1536]; shared_w_gate_up: [3072, 5120]; w_down: [160, 5120, 1536]; w_gate_up: [160, 3072, 5120] · dtype=bf16</span></li>
+<li><code class="wl-id">glm45-<wbr>t2048</code><span class="wl-delta">correction_bias: [160]; gating_output: [2048, 160]; hidden_states: [2048, 5120]; routed_output: [2048, 5120]; shared_output: [2048, 5120]; shared_w_down: [5120, 1536]; shared_w_gate_up: [3072, 5120]; w_down: [160, 5120, 1536]; w_gate_up: [160, 3072, 5120] · dtype=bf16</span></li>
+<li><code class="wl-id">glm45-<wbr>t32</code><span class="wl-delta">correction_bias: [160]; gating_output: [32, 160]; hidden_states: [32, 5120]; routed_output: [32, 5120]; shared_output: [32, 5120]; shared_w_down: [5120, 1536]; shared_w_gate_up: [3072, 5120]; w_down: [160, 5120, 1536]; w_gate_up: [160, 3072, 5120] · dtype=bf16</span></li>
+<li><code class="wl-id">glm45-<wbr>t4096</code><span class="wl-delta">correction_bias: [160]; gating_output: [4096, 160]; hidden_states: [4096, 5120]; routed_output: [4096, 5120]; shared_output: [4096, 5120]; shared_w_down: [5120, 1536]; shared_w_gate_up: [3072, 5120]; w_down: [160, 5120, 1536]; w_gate_up: [160, 3072, 5120] · dtype=bf16</span></li>
+<li><code class="wl-id">glm45-<wbr>t512</code><span class="wl-delta">correction_bias: [160]; gating_output: [512, 160]; hidden_states: [512, 5120]; routed_output: [512, 5120]; shared_output: [512, 5120]; shared_w_down: [5120, 1536]; shared_w_gate_up: [3072, 5120]; w_down: [160, 5120, 1536]; w_gate_up: [160, 3072, 5120] · dtype=bf16</span></li>
+<li><code class="wl-id">glm45-<wbr>t64</code><span class="wl-delta">correction_bias: [160]; gating_output: [64, 160]; hidden_states: [64, 5120]; routed_output: [64, 5120]; shared_output: [64, 5120]; shared_w_down: [5120, 1536]; shared_w_gate_up: [3072, 5120]; w_down: [160, 5120, 1536]; w_gate_up: [160, 3072, 5120] · dtype=bf16</span></li>
+<li><code class="wl-id">kimi-<wbr>k2-<wbr>t1</code><span class="wl-delta">correction_bias: [384]; gating_output: [1, 384]; hidden_states: [1, 7168]; routed_output: [1, 7168]; shared_output: [1, 7168]; shared_w_down: [7168, 18432]; shared_w_gate_up: [36864, 7168]; w_down: [384, 7168, 2048]; w_gate_up: [384, 4096, 7168] · dtype=bf16</span></li>
+<li><code class="wl-id">kimi-<wbr>k2-<wbr>t128</code><span class="wl-delta">correction_bias: [384]; gating_output: [128, 384]; hidden_states: [128, 7168]; routed_output: [128, 7168]; shared_output: [128, 7168]; shared_w_down: [7168, 18432]; shared_w_gate_up: [36864, 7168]; w_down: [384, 7168, 2048]; w_gate_up: [384, 4096, 7168] · dtype=bf16</span></li>
+<li><code class="wl-id">kimi-<wbr>k2-<wbr>t2048</code><span class="wl-delta">correction_bias: [384]; gating_output: [2048, 384]; hidden_states: [2048, 7168]; routed_output: [2048, 7168]; shared_output: [2048, 7168]; shared_w_down: [7168, 18432]; shared_w_gate_up: [36864, 7168]; w_down: [384, 7168, 2048]; w_gate_up: [384, 4096, 7168] · dtype=bf16</span></li>
+<li><code class="wl-id">kimi-<wbr>k2-<wbr>t32</code><span class="wl-delta">correction_bias: [384]; gating_output: [32, 384]; hidden_states: [32, 7168]; routed_output: [32, 7168]; shared_output: [32, 7168]; shared_w_down: [7168, 18432]; shared_w_gate_up: [36864, 7168]; w_down: [384, 7168, 2048]; w_gate_up: [384, 4096, 7168] · dtype=bf16</span></li>
+<li><code class="wl-id">kimi-<wbr>k2-<wbr>t4096</code><span class="wl-delta">correction_bias: [384]; gating_output: [4096, 384]; hidden_states: [4096, 7168]; routed_output: [4096, 7168]; shared_output: [4096, 7168]; shared_w_down: [7168, 18432]; shared_w_gate_up: [36864, 7168]; w_down: [384, 7168, 2048]; w_gate_up: [384, 4096, 7168] · dtype=bf16</span></li>
+<li><code class="wl-id">kimi-<wbr>k2-<wbr>t512</code><span class="wl-delta">correction_bias: [384]; gating_output: [512, 384]; hidden_states: [512, 7168]; routed_output: [512, 7168]; shared_output: [512, 7168]; shared_w_down: [7168, 18432]; shared_w_gate_up: [36864, 7168]; w_down: [384, 7168, 2048]; w_gate_up: [384, 4096, 7168] · dtype=bf16</span></li>
+<li><code class="wl-id">kimi-<wbr>k2-<wbr>t64</code><span class="wl-delta">correction_bias: [384]; gating_output: [64, 384]; hidden_states: [64, 7168]; routed_output: [64, 7168]; shared_output: [64, 7168]; shared_w_down: [7168, 18432]; shared_w_gate_up: [36864, 7168]; w_down: [384, 7168, 2048]; w_gate_up: [384, 4096, 7168] · dtype=bf16</span></li>
+<li><code class="wl-id">qwen3-<wbr>235b-<wbr>t512</code><span class="wl-delta">gating_output: [512, 128]; hidden_states: [512, 4096]; routed_output: [512, 4096]; w_down: [128, 4096, 1536]; w_gate_up: [128, 3072, 4096] · dtype=bf16</span></li>
+</ul></div>
+
+<table>
+<thead>
+<tr>
+<th rowspan="2">Workload</th>
+<th rowspan="2" class="colsep">dtype</th>
+<th>Ratio</th>
+<th>Device time</th>
+<th colspan="2">Alternatives</th>
+<th>Throughput</th>
+<th>SOL</th>
+<th>Bound</th>
+</tr>
+<tr>
+<th class="subhead">alt / ours</th>
+<th class="subhead">ms</th>
+<th class="subhead">name</th>
+<th class="subhead">ms</th>
+<th class="subhead">TFLOP/s</th>
+<th class="subhead">of ceiling</th>
+<th class="subhead">by</th>
+</tr>
+</thead>
+<tbody>
+<tr><td class="wl-name" rowspan="1"><code>ds-<wbr>v3-<wbr>grouped-<wbr>t1</code></td><td class="colsep">bf16</td><td><span class="perf-ahead">7.11×</span></td><td>0.2667</td><td><code>torch.compile</code><br><span class="alt-slow"><code>torch-eager</code></span></td><td>1.8975<br><span class="alt-slow">2.0208</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>ds-<wbr>v3-<wbr>grouped-<wbr>t128</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">4.33×</span></td><td>5.9706</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>25.8459<br><span class="alt-slow">77.2080</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>ds-<wbr>v3-<wbr>grouped-<wbr>t2048</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">5.63×</span></td><td>16.7115</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>94.0951<br><span class="alt-slow">212.9202</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="2"><code>ds-<wbr>v3-<wbr>grouped-<wbr>t32</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">6.17×</span></td><td>2.7327</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>16.8568<br><span class="alt-slow">53.5980</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f16</td><td><span class="perf-unrated">6.15×</span></td><td>2.7427</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>16.8561<br><span class="alt-slow">53.6055</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>ds-<wbr>v3-<wbr>grouped-<wbr>t4096</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">7.23×</span></td><td>22.4409</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>162.2976<br><span class="alt-slow">357.4407</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>ds-<wbr>v3-<wbr>grouped-<wbr>t512</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">3.42×</span></td><td>12.3603</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>42.2994<br><span class="alt-slow">106.3000</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>ds-<wbr>v3-<wbr>grouped-<wbr>t64</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">6.42×</span></td><td>3.2276</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>20.7182<br><span class="alt-slow">72.4393</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>glm45-<wbr>t1</code></td><td class="colsep">bf16</td><td><span class="perf-ahead">5.86×</span></td><td>0.1611</td><td><code>torch.compile</code><br><span class="alt-slow"><code>torch-eager</code></span></td><td>0.9447<br><span class="alt-slow">1.1765</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>glm45-<wbr>t128</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">4.49×</span></td><td>2.5435</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>11.4266<br><span class="alt-slow">27.2868</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>glm45-<wbr>t2048</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">6.67×</span></td><td>7.1956</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>48.0265<br><span class="alt-slow">98.3222</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>glm45-<wbr>t32</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">7.94×</span></td><td>1.1052</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>8.7778<br><span class="alt-slow">26.0680</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>glm45-<wbr>t4096</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">6.99×</span></td><td>12.1517</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>84.9067<br><span class="alt-slow">173.8357</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>glm45-<wbr>t512</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">5.56×</span></td><td>3.6393</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>20.2323<br><span class="alt-slow">41.7510</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>glm45-<wbr>t64</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">4.87×</span></td><td>1.8878</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>9.1982<br><span class="alt-slow">24.8044</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>kimi-<wbr>k2-<wbr>t1</code></td><td class="colsep">bf16</td><td><span class="perf-ahead">6.78×</span></td><td>0.5042</td><td><code>torch.compile</code><br><span class="alt-slow"><code>torch-eager</code></span></td><td>3.4205<br><span class="alt-slow">3.7894</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>kimi-<wbr>k2-<wbr>t128</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">4.79×</span></td><td>6.9729</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>33.4199<br><span class="alt-slow">123.2811</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>kimi-<wbr>k2-<wbr>t2048</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">6.92×</span></td><td>22.5832</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>156.3537<br><span class="alt-slow">315.9541</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>kimi-<wbr>k2-<wbr>t32</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">5.31×</span></td><td>3.7550</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>19.9314<br><span class="alt-slow">58.3607</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>kimi-<wbr>k2-<wbr>t4096</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">8.90×</span></td><td>30.9258</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>275.0949<br><span class="alt-slow">530.9061</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>kimi-<wbr>k2-<wbr>t512</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">4.31×</span></td><td>14.2360</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>61.3104<br><span class="alt-slow">161.4089</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>kimi-<wbr>k2-<wbr>t64</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">6.29×</span></td><td>3.9007</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>24.5421<br><span class="alt-slow">116.8533</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>qwen3-<wbr>235b-<wbr>t512</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">7.48×</span></td><td>2.1285</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>15.9255<br><span class="alt-slow">29.2194</span></td><td>·</td><td>·</td><td>·</td></tr>
+</tbody>
+</table>
+
+<h2 id="fusedtopkfwd">FusedTopKFwd<a class="headerlink" href="#fusedtopkfwd" title="Permanent link">&para;</a></h2>
+<div class="wl-key"><ul class="wl-rows">
+<li><code class="wl-id">ds-<wbr>v3-<wbr>grouped-<wbr>t1</code><span class="wl-delta">correction_bias: [256]; gating_output: [1, 256]; topk_ids: [1, 8]; topk_weights: [1, 8] · dtype=bf16</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>grouped-<wbr>t32</code><span class="wl-delta">correction_bias: [256]; gating_output: [32, 256]; topk_ids: [32, 8]; topk_weights: [32, 8] · dtype=bf16</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>grouped-<wbr>t4096</code><span class="wl-delta">correction_bias: [256]; gating_output: [4096, 256]; topk_ids: [4096, 8]; topk_weights: [4096, 8] · dtype=bf16</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>grouped-<wbr>t64</code><span class="wl-delta">correction_bias: [256]; gating_output: [64, 256]; topk_ids: [64, 8]; topk_weights: [64, 8] · dtype=bf16, f16, f32</span></li>
+<li><code class="wl-id">kimi-<wbr>k2-<wbr>t32</code><span class="wl-delta">gating_output: [32, 384]; topk_ids: [32, 8]; topk_weights: [32, 8] · dtype=bf16</span></li>
+<li><code class="wl-id">kimi-<wbr>k2-<wbr>t4096</code><span class="wl-delta">gating_output: [4096, 384]; topk_ids: [4096, 8]; topk_weights: [4096, 8] · dtype=bf16</span></li>
+<li><code class="wl-id">kimi-<wbr>k2-<wbr>t512</code><span class="wl-delta">gating_output: [512, 384]; topk_ids: [512, 8]; topk_weights: [512, 8] · dtype=bf16</span></li>
+<li><code class="wl-id">kimi-<wbr>k2-<wbr>t512-<wbr>bias</code><span class="wl-delta">correction_bias: [384]; gating_output: [512, 384]; topk_ids: [512, 8]; topk_weights: [512, 8] · dtype=bf16, f16, f32</span></li>
+<li><code class="wl-id">qwen3-<wbr>235b-<wbr>t32</code><span class="wl-delta">gating_output: [32, 128]; topk_ids: [32, 8]; topk_weights: [32, 8] · dtype=bf16</span></li>
+<li><code class="wl-id">qwen3-<wbr>235b-<wbr>t4096</code><span class="wl-delta">gating_output: [4096, 128]; topk_ids: [4096, 8]; topk_weights: [4096, 8] · dtype=bf16</span></li>
+<li><code class="wl-id">qwen3-<wbr>235b-<wbr>t512</code><span class="wl-delta">gating_output: [512, 128]; topk_ids: [512, 8]; topk_weights: [512, 8] · dtype=bf16, f16, f32</span></li>
+</ul></div>
+
+<table>
+<thead>
+<tr>
+<th rowspan="2">Workload</th>
+<th rowspan="2" class="colsep">dtype</th>
+<th>Ratio</th>
+<th>Device time</th>
+<th colspan="2">Alternatives</th>
+<th>Throughput</th>
+<th>SOL</th>
+<th>Bound</th>
+</tr>
+<tr>
+<th class="subhead">alt / ours</th>
+<th class="subhead">ms</th>
+<th class="subhead">name</th>
+<th class="subhead">ms</th>
+<th class="subhead">TFLOP/s</th>
+<th class="subhead">of ceiling</th>
+<th class="subhead">by</th>
+</tr>
+</thead>
+<tbody>
+<tr><td class="wl-name" rowspan="1"><code>ds-<wbr>v3-<wbr>grouped-<wbr>t1</code></td><td class="colsep">bf16</td><td><span class="perf-ahead">1.36×</span></td><td>0.00262</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>TileKernels</code></span></td><td>0.00358<br><span class="alt-slow">0.0115</span><br><span class="alt-slow">0.0470</span><br><span class="alt-slow">0.0601</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>ds-<wbr>v3-<wbr>grouped-<wbr>t32</code></td><td class="colsep">bf16</td><td><span class="perf-ahead">1.59×</span></td><td>0.00282</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>TileKernels</code></span></td><td>0.0045<br><span class="alt-slow">0.0127</span><br><span class="alt-slow">0.0594</span><br><span class="alt-slow">0.0634</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>ds-<wbr>v3-<wbr>grouped-<wbr>t4096</code></td><td class="colsep">bf16</td><td><span class="perf-ahead">2.74×</span></td><td>0.0154</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>TileKernels</code></span></td><td>0.0422<br><span class="alt-slow">0.0633</span><br><span class="alt-slow">0.1813</span><br><span class="alt-slow">0.2080</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="3"><code>ds-<wbr>v3-<wbr>grouped-<wbr>t64</code></td><td class="colsep">bf16</td><td><span class="perf-ahead">1.86×</span></td><td>0.00306</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>TileKernels</code></span></td><td>0.00569<br><span class="alt-slow">0.0133</span><br><span class="alt-slow">0.0657</span><br><span class="alt-slow">0.0685</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f16</td><td><span class="perf-ahead">1.84×</span></td><td>0.00302</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>TileKernels</code></span></td><td>0.00555<br><span class="alt-slow">0.0132</span><br><span class="alt-slow">0.0658</span><br><span class="alt-slow">0.0672</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f32</td><td><span class="perf-ahead">1.19×</span></td><td>0.00309</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>TileKernels</code></span></td><td>0.00369<br><span class="alt-slow">0.0110</span><br><span class="alt-slow">0.0626</span><br><span class="alt-slow">0.0660</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>kimi-<wbr>k2-<wbr>t32</code></td><td class="colsep">bf16</td><td><span class="perf-ahead">1.58×</span></td><td>0.00286</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>TileKernels</code></span><br><span class="alt-slow"><code>torch-eager</code></span></td><td>0.00451<br><span class="alt-slow">0.0089</span><br><span class="alt-slow">0.0178</span><br><span class="alt-slow">0.0195</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>kimi-<wbr>k2-<wbr>t4096</code></td><td class="colsep">bf16</td><td><span class="perf-ahead">3.63×</span></td><td>0.0151</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>TileKernels</code></span></td><td>0.0549<br><span class="alt-slow">0.0596</span><br><span class="alt-slow">0.0749</span><br><span class="alt-slow">0.0989</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>kimi-<wbr>k2-<wbr>t512</code></td><td class="colsep">bf16</td><td><span class="perf-ahead">2.90×</span></td><td>0.00424</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>TileKernels</code></span></td><td>0.0123<br><span class="alt-slow">0.0166</span><br><span class="alt-slow">0.0298</span><br><span class="alt-slow">0.0349</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="3"><code>kimi-<wbr>k2-<wbr>t512-<wbr>bias</code></td><td class="colsep">bf16</td><td><span class="perf-ahead">2.39×</span></td><td>0.00514</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>TileKernels</code></span></td><td>0.0123<br><span class="alt-slow">0.0173</span><br><span class="alt-slow">0.0348</span><br><span class="alt-slow">0.0525</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f16</td><td><span class="perf-ahead">2.41×</span></td><td>0.00515</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>TileKernels</code></span></td><td>0.0124<br><span class="alt-slow">0.0169</span><br><span class="alt-slow">0.0349</span><br><span class="alt-slow">0.0524</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f32</td><td><span class="perf-ahead">1.73×</span></td><td>0.00514</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>TileKernels</code></span></td><td>0.00887<br><span class="alt-slow">0.0123</span><br><span class="alt-slow">0.0313</span><br><span class="alt-slow">0.0475</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>qwen3-<wbr>235b-<wbr>t32</code></td><td class="colsep">bf16</td><td><span class="perf-ahead">7.46×</span></td><td>0.002</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>vllm-ascend</code></span></td><td>0.0149<br><span class="alt-slow">0.0190</span><br><span class="alt-slow">0.0215</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>qwen3-<wbr>235b-<wbr>t4096</code></td><td class="colsep">bf16</td><td><span class="perf-ahead">4.55×</span></td><td>0.00826</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>vllm-ascend</code></span></td><td>0.0376<br><span class="alt-slow">0.0500</span><br><span class="alt-slow">0.0699</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="3"><code>qwen3-<wbr>235b-<wbr>t512</code></td><td class="colsep">bf16</td><td><span class="perf-ahead">7.06×</span></td><td>0.00326</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>vllm-ascend</code></span></td><td>0.0230<br><span class="alt-slow">0.0258</span><br><span class="alt-slow">0.0311</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f16</td><td><span class="perf-ahead">7.25×</span></td><td>0.00318</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>vllm-ascend</code></span></td><td>0.0231<br><span class="alt-slow">0.0262</span><br><span class="alt-slow">0.0312</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f32</td><td><span class="perf-ahead">6.12×</span></td><td>0.00325</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>vllm-ascend</code></span></td><td>0.0199<br><span class="alt-slow">0.0239</span><br><span class="alt-slow">0.0283</span></td><td>·</td><td>·</td><td>·</td></tr>
+</tbody>
+</table>
+
+<h2 id="indexedexpertmlpfwd">IndexedExpertMLPFwd<a class="headerlink" href="#indexedexpertmlpfwd" title="Permanent link">&para;</a></h2>
+<div class="wl-key"><ul class="wl-rows">
+<li><code class="wl-id">ds-<wbr>v3-<wbr>t1</code><span class="wl-delta">hidden_states: [1, 7168]; output: [1, 7168]; topk_ids: [1, 8]; topk_weights: [1, 8]; w_down: [256, 7168, 2048]; w_gate_up: [256, 4096, 7168] · dtype=bf16, f16</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>t32</code><span class="wl-delta">hidden_states: [32, 7168]; output: [32, 7168]; topk_ids: [32, 8]; topk_weights: [32, 8]; w_down: [256, 7168, 2048]; w_gate_up: [256, 4096, 7168] · dtype=bf16, f16</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>t64</code><span class="wl-delta">hidden_states: [64, 7168]; output: [64, 7168]; topk_ids: [64, 8]; topk_weights: [64, 8]; w_down: [256, 7168, 2048]; w_gate_up: [256, 4096, 7168] · dtype=bf16, f16</span></li>
+<li><code class="wl-id">qwen3-<wbr>235b-<wbr>t32</code><span class="wl-delta">hidden_states: [32, 4096]; output: [32, 4096]; topk_ids: [32, 8]; topk_weights: [32, 8]; w_down: [128, 4096, 1536]; w_gate_up: [128, 3072, 4096] · dtype=bf16, f16</span></li>
+</ul></div>
+
+<table>
+<thead>
+<tr>
+<th rowspan="2">Workload</th>
+<th rowspan="2" class="colsep">dtype</th>
+<th>Ratio</th>
+<th>Device time</th>
+<th colspan="2">Alternatives</th>
+<th>Throughput</th>
+<th>SOL</th>
+<th>Bound</th>
+</tr>
+<tr>
+<th class="subhead">alt / ours</th>
+<th class="subhead">ms</th>
+<th class="subhead">name</th>
+<th class="subhead">ms</th>
+<th class="subhead">TFLOP/s</th>
+<th class="subhead">of ceiling</th>
+<th class="subhead">by</th>
+</tr>
+</thead>
+<tbody>
+<tr><td class="wl-name" rowspan="2"><code>ds-<wbr>v3-<wbr>t1</code></td><td class="colsep">bf16</td><td><span class="perf-ahead">7.78×</span></td><td>0.2298</td><td><code>torch.compile</code><br><span class="alt-slow"><code>torch-eager</code></span></td><td>1.7883<br><span class="alt-slow">1.8191</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f16</td><td><span class="perf-ahead">7.78×</span></td><td>0.2297</td><td><code>torch.compile</code><br><span class="alt-slow"><code>torch-eager</code></span></td><td>1.7876<br><span class="alt-slow">1.8178</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="2"><code>ds-<wbr>v3-<wbr>t32</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">6.29×</span></td><td>3.8958</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>24.4866<br><span class="alt-slow">69.8033</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f16</td><td><span class="perf-unrated">6.24×</span></td><td>3.9266</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>24.5052<br><span class="alt-slow">69.8072</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="2"><code>ds-<wbr>v3-<wbr>t64</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">6.23×</span></td><td>5.5367</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>34.4809<br><span class="alt-slow">73.8467</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f16</td><td><span class="perf-unrated">6.22×</span></td><td>5.5452</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>34.4760<br><span class="alt-slow">73.8423</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="2"><code>qwen3-<wbr>235b-<wbr>t32</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">7.42×</span></td><td>1.2319</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>9.1358<br><span class="alt-slow">15.0450</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f16</td><td><span class="perf-unrated">7.37×</span></td><td>1.2320</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>9.0855<br><span class="alt-slow">15.4432</span></td><td>·</td><td>·</td><td>·</td></tr>
+</tbody>
+</table>
+
+<h2 id="moeexpertmlpfwd">MoEExpertMLPFwd<a class="headerlink" href="#moeexpertmlpfwd" title="Permanent link">&para;</a></h2>
+<div class="wl-key"><ul class="wl-rows">
+<li><code class="wl-id">ds-<wbr>v3-<wbr>decode</code><span class="wl-delta">expert_input: [4096, 7168]; layout_metadata: [256]; output: [4096, 7168]; w_down: [256, 7168, 2048]; w_gate_up: [256, 4096, 7168] · dtype=bf16, f16</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>prefill</code><span class="wl-delta">expert_input: [32768, 7168]; layout_metadata: [256]; output: [32768, 7168]; w_down: [256, 7168, 2048]; w_gate_up: [256, 4096, 7168] · dtype=bf16, f16</span></li>
+<li><code class="wl-id">gpt-<wbr>oss-<wbr>120b-<wbr>decode</code><span class="wl-delta">b_down: [128, 2880]; b_gate_up: [128, 5760]; expert_input: [256, 2880]; layout_metadata: [128]; output: [256, 2880]; w_down: [128, 2880, 2880]; w_gate_up: [128, 5760, 2880] · dtype=bf16</span></li>
+<li><code class="wl-id">gpt-<wbr>oss-<wbr>120b-<wbr>prefill</code><span class="wl-delta">b_down: [128, 2880]; b_gate_up: [128, 5760]; expert_input: [16384, 2880]; layout_metadata: [128]; output: [16384, 2880]; w_down: [128, 2880, 2880]; w_gate_up: [128, 5760, 2880] · dtype=bf16</span></li>
+<li><code class="wl-id">gpt-<wbr>oss-<wbr>20b-<wbr>prefill</code><span class="wl-delta">b_down: [32, 2880]; b_gate_up: [32, 5760]; expert_input: [4096, 2880]; layout_metadata: [32]; output: [4096, 2880]; w_down: [32, 2880, 2880]; w_gate_up: [32, 5760, 2880] · dtype=bf16</span></li>
+<li><code class="wl-id">qwen3-<wbr>235b-<wbr>decode</code><span class="wl-delta">expert_input: [4096, 4096]; layout_metadata: [128]; output: [4096, 4096]; w_down: [128, 4096, 1536]; w_gate_up: [128, 3072, 4096] · dtype=bf16, f16</span></li>
+<li><code class="wl-id">qwen3-<wbr>235b-<wbr>prefill</code><span class="wl-delta">expert_input: [32768, 4096]; layout_metadata: [128]; output: [32768, 4096]; w_down: [128, 4096, 1536]; w_gate_up: [128, 3072, 4096] · dtype=bf16, f16</span></li>
+</ul></div>
+
+<table>
+<thead>
+<tr>
+<th rowspan="2">Workload</th>
+<th rowspan="2" class="colsep">dtype</th>
+<th>Ratio</th>
+<th>Device time</th>
+<th colspan="2">Alternatives</th>
+<th>Throughput</th>
+<th>SOL</th>
+<th>Bound</th>
+</tr>
+<tr>
+<th class="subhead">alt / ours</th>
+<th class="subhead">ms</th>
+<th class="subhead">name</th>
+<th class="subhead">ms</th>
+<th class="subhead">TFLOP/s</th>
+<th class="subhead">of ceiling</th>
+<th class="subhead">by</th>
+</tr>
+</thead>
+<tbody>
+<tr><td class="wl-name" rowspan="2"><code>ds-<wbr>v3-<wbr>decode</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">3.33×</span></td><td>10.1393</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>sgl-kernel-npu</code></span></td><td>33.7553<br><span class="alt-slow">123.7283</span><br><span class="alt-slow">311.1117</span><br><span class="alt-slow">1612.7448</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f16</td><td><span class="perf-unrated">3.33×</span></td><td>10.1473</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>sgl-kernel-npu</code></span></td><td>33.7925<br><span class="alt-slow">123.7280</span><br><span class="alt-slow">311.0738</span><br><span class="alt-slow">1613.0370</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="2"><code>ds-<wbr>v3-<wbr>prefill</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">7.76×</span></td><td>17.0878</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>sgl-kernel-npu</code></span></td><td>132.5419<br><span class="alt-slow">308.8812</span><br><span class="alt-slow">318.6206</span><br><span class="alt-slow">3019.6141</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f16</td><td><span class="perf-unrated">7.75×</span></td><td>17.0976</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>sgl-kernel-npu</code></span></td><td>132.5499<br><span class="alt-slow">308.8787</span><br><span class="alt-slow">318.6379</span><br><span class="alt-slow">3019.8201</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>gpt-<wbr>oss-<wbr>120b-<wbr>decode</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">2.33×</span></td><td>4.3733</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>10.1777<br><span class="alt-slow">24.6563</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>gpt-<wbr>oss-<wbr>120b-<wbr>prefill</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">2.93×</span></td><td>14.4151</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>42.2437<br><span class="alt-slow">104.2830</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>gpt-<wbr>oss-<wbr>20b-<wbr>prefill</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">2.94×</span></td><td>3.5830</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>10.5203<br><span class="alt-slow">34.8328</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="2"><code>qwen3-<wbr>235b-<wbr>decode</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">6.43×</span></td><td>1.6986</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>sgl-kernel-npu</code></span></td><td>10.9139<br><span class="alt-slow">32.1669</span><br><span class="alt-slow">76.7065</span><br><span class="alt-slow">436.8061</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f16</td><td><span class="perf-unrated">4.15×</span></td><td>2.6214</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>sgl-kernel-npu</code></span></td><td>10.8847<br><span class="alt-slow">31.8790</span><br><span class="alt-slow">76.7049</span><br><span class="alt-slow">436.7024</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="2"><code>qwen3-<wbr>235b-<wbr>prefill</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">13.09×</span></td><td>4.2524</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>sgl-kernel-npu</code></span></td><td>55.6558<br><span class="alt-slow">110.0785</span><br><span class="alt-slow">142.3737</span><br><span class="alt-slow">1525.1725</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f16</td><td><span class="perf-unrated">6.36×</span></td><td>8.7584</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>sgl-kernel-npu</code></span></td><td>55.6645<br><span class="alt-slow">110.0099</span><br><span class="alt-slow">142.3631</span><br><span class="alt-slow">1525.3666</span></td><td>·</td><td>·</td><td>·</td></tr>
+</tbody>
+</table>
+
+<h2 id="moegroupedgemmfp8fwd">MoEGroupedGEMMFP8Fwd<a class="headerlink" href="#moegroupedgemmfp8fwd" title="Permanent link">&para;</a></h2>
+<div class="wl-key"><ul class="wl-rows">
+<li><code class="wl-id">ds-<wbr>v3-<wbr>dec-<wbr>b256-<wbr>down</code><span class="wl-delta">a: [32, 256, 2048]; a_scale: [32, 256, 16]; b: [32, 7168, 2048]; b_scale: [32, 56, 16]; layout_metadata: [32]; output: [32, 256, 7168] · dtype=·</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>dec-<wbr>b256-<wbr>up</code><span class="wl-delta">a: [32, 256, 7168]; a_scale: [32, 256, 56]; b: [32, 4096, 7168]; b_scale: [32, 32, 56]; layout_metadata: [32]; output: [32, 256, 4096] · dtype=·</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>dec-<wbr>b64-<wbr>down</code><span class="wl-delta">a: [32, 64, 2048]; a_scale: [32, 64, 16]; b: [32, 7168, 2048]; b_scale: [32, 56, 16]; layout_metadata: [32]; output: [32, 64, 7168] · dtype=·</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>dec-<wbr>b64-<wbr>up</code><span class="wl-delta">a: [32, 64, 7168]; a_scale: [32, 64, 56]; b: [32, 4096, 7168]; b_scale: [32, 32, 56]; layout_metadata: [32]; output: [32, 64, 4096] · dtype=·</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>e8-<wbr>down-<wbr>masked</code><span class="wl-delta">a: [8, 128, 2048]; a_scale: [8, 128, 16]; b: [8, 7168, 2048]; b_scale: [8, 56, 16]; layout_metadata: [8]; output: [8, 128, 7168] · dtype=·</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>e8-<wbr>up-<wbr>masked</code><span class="wl-delta">a: [8, 128, 7168]; a_scale: [8, 128, 56]; b: [8, 4096, 7168]; b_scale: [8, 32, 56]; layout_metadata: [8]; output: [8, 128, 4096] · dtype=·</span></li>
+<li><code class="wl-id">kimi-<wbr>k2-<wbr>dec-<wbr>b256-<wbr>down</code><span class="wl-delta">a: [48, 256, 2048]; a_scale: [48, 256, 16]; b: [48, 7168, 2048]; b_scale: [48, 56, 16]; layout_metadata: [48]; output: [48, 256, 7168] · dtype=·</span></li>
+<li><code class="wl-id">kimi-<wbr>k2-<wbr>dec-<wbr>b256-<wbr>up</code><span class="wl-delta">a: [48, 256, 7168]; a_scale: [48, 256, 56]; b: [48, 4096, 7168]; b_scale: [48, 32, 56]; layout_metadata: [48]; output: [48, 256, 4096] · dtype=·</span></li>
+<li><code class="wl-id">kimi-<wbr>k2-<wbr>dec-<wbr>b64-<wbr>down</code><span class="wl-delta">a: [48, 64, 2048]; a_scale: [48, 64, 16]; b: [48, 7168, 2048]; b_scale: [48, 56, 16]; layout_metadata: [48]; output: [48, 64, 7168] · dtype=·</span></li>
+<li><code class="wl-id">kimi-<wbr>k2-<wbr>dec-<wbr>b64-<wbr>up</code><span class="wl-delta">a: [48, 64, 7168]; a_scale: [48, 64, 56]; b: [48, 4096, 7168]; b_scale: [48, 32, 56]; layout_metadata: [48]; output: [48, 64, 4096] · dtype=·</span></li>
+<li><code class="wl-id">qwen3-<wbr>235b-<wbr>dec-<wbr>b256-<wbr>down</code><span class="wl-delta">a: [16, 256, 1536]; a_scale: [16, 256, 12]; b: [16, 4096, 1536]; b_scale: [16, 32, 12]; layout_metadata: [16]; output: [16, 256, 4096] · dtype=·</span></li>
+<li><code class="wl-id">qwen3-<wbr>235b-<wbr>dec-<wbr>b256-<wbr>up</code><span class="wl-delta">a: [16, 256, 4096]; a_scale: [16, 256, 32]; b: [16, 3072, 4096]; b_scale: [16, 24, 32]; layout_metadata: [16]; output: [16, 256, 3072] · dtype=·</span></li>
+<li><code class="wl-id">qwen3-<wbr>235b-<wbr>dec-<wbr>b64-<wbr>down</code><span class="wl-delta">a: [16, 64, 1536]; a_scale: [16, 64, 12]; b: [16, 4096, 1536]; b_scale: [16, 32, 12]; layout_metadata: [16]; output: [16, 64, 4096] · dtype=·</span></li>
+<li><code class="wl-id">qwen3-<wbr>235b-<wbr>dec-<wbr>b64-<wbr>up</code><span class="wl-delta">a: [16, 64, 4096]; a_scale: [16, 64, 32]; b: [16, 3072, 4096]; b_scale: [16, 24, 32]; layout_metadata: [16]; output: [16, 64, 3072] · dtype=·</span></li>
+</ul></div>
+
+<table>
+<thead>
+<tr>
+<th rowspan="2">Workload</th>
+<th rowspan="2" class="colsep">dtype</th>
+<th>Ratio</th>
+<th>Device time</th>
+<th colspan="2">Alternatives</th>
+<th>Throughput</th>
+<th>SOL</th>
+<th>Bound</th>
+</tr>
+<tr>
+<th class="subhead">alt / ours</th>
+<th class="subhead">ms</th>
+<th class="subhead">name</th>
+<th class="subhead">ms</th>
+<th class="subhead">TFLOP/s</th>
+<th class="subhead">of ceiling</th>
+<th class="subhead">by</th>
+</tr>
+</thead>
+<tbody>
+<tr><td class="wl-name" rowspan="1"><code>ds-<wbr>v3-<wbr>dec-<wbr>b256-<wbr>down</code></td><td class="colsep">·</td><td><span class="perf-ahead">3.88×</span></td><td>0.4040</td><td><code>catlass</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>torch.compile</code></span></td><td>1.5691<br><span class="alt-slow">8.5977</span><br><span class="alt-slow">10761.2446</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>ds-<wbr>v3-<wbr>dec-<wbr>b256-<wbr>up</code></td><td class="colsep">·</td><td><span class="perf-ahead">3.12×</span></td><td>0.8026</td><td><code>catlass</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>torch.compile</code></span></td><td>2.5049<br><span class="alt-slow">17.0895</span><br><span class="alt-slow">25.2756</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>ds-<wbr>v3-<wbr>dec-<wbr>b64-<wbr>down</code></td><td class="colsep">·</td><td><span class="perf-ahead">5.31×</span></td><td>0.2517</td><td><code>catlass</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>torch.compile</code></span></td><td>1.3364<br><span class="alt-slow">8.1483</span><br><span class="alt-slow">10705.8940</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>ds-<wbr>v3-<wbr>dec-<wbr>b64-<wbr>up</code></td><td class="colsep">·</td><td><span class="perf-ahead">4.49×</span></td><td>0.4724</td><td><code>catlass</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>torch.compile</code></span></td><td>2.1221<br><span class="alt-slow">16.1155</span><br><span class="alt-slow">21896.8278</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>ds-<wbr>v3-<wbr>e8-<wbr>down-<wbr>masked</code></td><td class="colsep">·</td><td><span class="perf-ahead">4.55×</span></td><td>0.1042</td><td><code>catlass</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>torch.compile</code></span></td><td>0.4737<br><span class="alt-slow">2.8894</span><br><span class="alt-slow">2687.3890</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>ds-<wbr>v3-<wbr>e8-<wbr>up-<wbr>masked</code></td><td class="colsep">·</td><td><span class="perf-ahead">3.49×</span></td><td>0.2188</td><td><code>catlass</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>torch.compile</code></span></td><td>0.7642<br><span class="alt-slow">5.5467</span><br><span class="alt-slow">5464.8143</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>kimi-<wbr>k2-<wbr>dec-<wbr>b256-<wbr>down</code></td><td class="colsep">·</td><td><span class="perf-ahead">3.88×</span></td><td>0.6033</td><td><code>catlass</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>torch.compile</code></span></td><td>2.3377<br><span class="alt-slow">12.8166</span><br><span class="alt-slow">16132.8249</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>kimi-<wbr>k2-<wbr>dec-<wbr>b256-<wbr>up</code></td><td class="colsep">·</td><td><span class="perf-ahead">3.10×</span></td><td>1.1919</td><td><code>catlass</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>torch.compile</code></span></td><td>3.6930<br><span class="alt-slow">25.5425</span><br><span class="alt-slow">37.8319</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>kimi-<wbr>k2-<wbr>dec-<wbr>b64-<wbr>down</code></td><td class="colsep">·</td><td><span class="perf-ahead">5.35×</span></td><td>0.3130</td><td><code>catlass</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>torch.compile</code></span></td><td>1.6742<br><span class="alt-slow">11.9821</span><br><span class="alt-slow">16068.3821</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>kimi-<wbr>k2-<wbr>dec-<wbr>b64-<wbr>up</code></td><td class="colsep">·</td><td><span class="perf-ahead">4.51×</span></td><td>0.5896</td><td><code>catlass</code><br><span class="alt-slow"><code>torch.compile</code></span><br><span class="alt-slow"><code>torch-eager</code></span></td><td>2.6618<br><span class="alt-slow">17.1723</span><br><span class="alt-slow">23.8130</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>qwen3-<wbr>235b-<wbr>dec-<wbr>b256-<wbr>down</code></td><td class="colsep">·</td><td><span class="perf-ahead">6.06×</span></td><td>0.0920</td><td><code>catlass</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>torch.compile</code></span></td><td>0.5577<br><span class="alt-slow">2.0118</span><br><span class="alt-slow">2372.2497</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>qwen3-<wbr>235b-<wbr>dec-<wbr>b256-<wbr>up</code></td><td class="colsep">·</td><td><span class="perf-ahead">4.16×</span></td><td>0.1776</td><td><code>catlass</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>torch.compile</code></span></td><td>0.7386<br><span class="alt-slow">3.9130</span><br><span class="alt-slow">5027.0838</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>qwen3-<wbr>235b-<wbr>dec-<wbr>b64-<wbr>down</code></td><td class="colsep">·</td><td><span class="perf-ahead">8.62×</span></td><td>0.0632</td><td><code>catlass</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>torch.compile</code></span></td><td>0.5448<br><span class="alt-slow">1.8582</span><br><span class="alt-slow">2343.0505</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>qwen3-<wbr>235b-<wbr>dec-<wbr>b64-<wbr>up</code></td><td class="colsep">·</td><td><span class="perf-ahead">6.03×</span></td><td>0.1188</td><td><code>catlass</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>torch.compile</code></span></td><td>0.7163<br><span class="alt-slow">3.5946</span><br><span class="alt-slow">4692.1034</span></td><td>·</td><td>·</td><td>·</td></tr>
+</tbody>
+</table>
+
+<h2 id="moegroupedgemmfwd">MoEGroupedGEMMFwd<a class="headerlink" href="#moegroupedgemmfwd" title="Permanent link">&para;</a></h2>
+<div class="wl-key"><ul class="wl-rows">
+<li><code class="wl-id">ds-<wbr>v3-<wbr>decode-<wbr>down</code><span class="wl-delta">a: [4096, 2048]; b: [256, 7168, 2048]; layout_metadata: [256]; output: [4096, 7168] · dtype=bf16, bf16/f32</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>decode-<wbr>mlp-<wbr>up</code><span class="wl-delta">a: [4096, 7168]; b: [256, 4096, 7168]; layout_metadata: [256]; output: [4096, 4096] · dtype=bf16, f16</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>decode-<wbr>swiglu</code><span class="wl-delta">a: [4096, 7168]; b: [256, 4096, 7168]; layout_metadata: [256]; output: [4096, 2048] · dtype=bf16</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>ep8-<wbr>masked</code><span class="wl-delta">a: [32, 128, 7168]; b: [32, 4096, 7168]; layout_metadata: [32]; output: [32, 128, 4096] · dtype=bf16</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>prefill-<wbr>down</code><span class="wl-delta">a: [32768, 2048]; b: [256, 7168, 2048]; layout_metadata: [256]; output: [32768, 7168] · dtype=bf16</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>prefill-<wbr>mlp-<wbr>up</code><span class="wl-delta">a: [32768, 7168]; b: [256, 4096, 7168]; layout_metadata: [256]; output: [32768, 4096] · dtype=bf16</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>prefill-<wbr>swiglu</code><span class="wl-delta">a: [32768, 7168]; b: [256, 4096, 7168]; layout_metadata: [256]; output: [32768, 2048] · dtype=bf16</span></li>
+<li><code class="wl-id">gpt-<wbr>oss-<wbr>120b-<wbr>t4096-<wbr>down</code><span class="wl-delta">a: [16384, 2880]; b: [128, 2880, 2880]; bias: [128, 2880]; layout_metadata: [128]; output: [16384, 2880] · dtype=bf16</span></li>
+<li><code class="wl-id">gpt-<wbr>oss-<wbr>120b-<wbr>t4096-<wbr>up</code><span class="wl-delta">a: [16384, 2880]; b: [128, 5760, 2880]; bias: [128, 5760]; layout_metadata: [128]; output: [16384, 2880] · dtype=bf16</span></li>
+<li><code class="wl-id">gpt-<wbr>oss-<wbr>120b-<wbr>t64-<wbr>down</code><span class="wl-delta">a: [256, 2880]; b: [128, 2880, 2880]; bias: [128, 2880]; layout_metadata: [128]; output: [256, 2880] · dtype=bf16</span></li>
+<li><code class="wl-id">gpt-<wbr>oss-<wbr>120b-<wbr>t64-<wbr>up</code><span class="wl-delta">a: [256, 2880]; b: [128, 5760, 2880]; bias: [128, 5760]; layout_metadata: [128]; output: [256, 2880] · dtype=bf16</span></li>
+<li><code class="wl-id">gpt-<wbr>oss-<wbr>20b-<wbr>t1024-<wbr>down</code><span class="wl-delta">a: [4096, 2880]; b: [32, 2880, 2880]; bias: [32, 2880]; layout_metadata: [32]; output: [4096, 2880] · dtype=bf16</span></li>
+<li><code class="wl-id">gpt-<wbr>oss-<wbr>20b-<wbr>t1024-<wbr>up</code><span class="wl-delta">a: [4096, 2880]; b: [32, 5760, 2880]; bias: [32, 5760]; layout_metadata: [32]; output: [4096, 2880] · dtype=bf16</span></li>
+<li><code class="wl-id">qwen3-<wbr>30b-<wbr>ep8-<wbr>decode</code><span class="wl-delta">a: [8, 2048]; b: [16, 1536, 2048]; layout_metadata: [16]; output: [8, 1536] · dtype=bf16</span></li>
+<li><code class="wl-id">qwen3-<wbr>30b-<wbr>ep8-<wbr>routed256</code><span class="wl-delta">a: [256, 2048]; b: [16, 1536, 2048]; layout_metadata: [16]; output: [256, 1536] · dtype=bf16</span></li>
+</ul></div>
+
+<table>
+<thead>
+<tr>
+<th rowspan="2">Workload</th>
+<th rowspan="2" class="colsep">dtype</th>
+<th>Ratio</th>
+<th>Device time</th>
+<th colspan="2">Alternatives</th>
+<th>Throughput</th>
+<th>SOL</th>
+<th>Bound</th>
+</tr>
+<tr>
+<th class="subhead">alt / ours</th>
+<th class="subhead">ms</th>
+<th class="subhead">name</th>
+<th class="subhead">ms</th>
+<th class="subhead">TFLOP/s</th>
+<th class="subhead">of ceiling</th>
+<th class="subhead">by</th>
+</tr>
+</thead>
+<tbody>
+<tr><td class="wl-name" rowspan="2"><code>ds-<wbr>v3-<wbr>decode-<wbr>down</code></td><td class="colsep">bf16</td><td><span class="perf-behind">0.88×</span></td><td>3.1777</td><td><code>DeepGEMM-Ascend</code><br><span class="alt-slow"><code>tilelang</code></span><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>catlass</code></span><br><span class="alt-slow"><code>ops-transformer</code></span><br><span class="alt-slow"><code>ops-tensor</code></span><br><span class="alt-slow"><code>torch.compile</code></span><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>sgl-kernel-npu</code></span></td><td>2.8053<br><span class="alt-slow">10.5100</span><br><span class="alt-slow">11.4416</span><br><span class="alt-slow">16.3595</span><br><span class="alt-slow">18.8069</span><br><span class="alt-slow">23.2819</span><br><span class="alt-slow">41.4907</span><br><span class="alt-slow">106.2260</span><br><span class="alt-slow">806.0760</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">bf16/f32</td><td><span class="perf-behind">0.87×</span></td><td>3.2351</td><td><code>DeepGEMM-Ascend</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>catlass</code></span><br><span class="alt-slow"><code>ops-transformer</code></span><br><span class="alt-slow"><code>tilelang</code></span><br><span class="alt-slow"><code>torch.compile</code></span><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>sgl-kernel-npu</code></span><br><span class="alt-slow"><code>ops-tensor</code></span></td><td>2.7990<br><span class="alt-slow">11.4376</span><br><span class="alt-slow">17.4313</span><br><span class="alt-slow">18.6951</span><br><span class="alt-slow">18.8469</span><br><span class="alt-slow">41.1454</span><br><span class="alt-slow">106.2683</span><br><span class="alt-slow">806.0274</span><br><span class="alt-slow">1050.8478</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="2"><code>ds-<wbr>v3-<wbr>decode-<wbr>mlp-<wbr>up</code></td><td class="colsep">bf16</td><td><span class="perf-behind">0.89×</span></td><td>6.3639</td><td><code>DeepGEMM-Ascend</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>tilelang</code></span><br><span class="alt-slow"><code>catlass</code></span><br><span class="alt-slow"><code>ops-transformer</code></span><br><span class="alt-slow"><code>ops-tensor</code></span><br><span class="alt-slow"><code>torch.compile</code></span><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>sgl-kernel-npu</code></span></td><td>5.6519<br><span class="alt-slow">22.1845</span><br><span class="alt-slow">26.4283</span><br><span class="alt-slow">38.9486</span><br><span class="alt-slow">39.5137</span><br><span class="alt-slow">57.2944</span><br><span class="alt-slow">82.3307</span><br><span class="alt-slow">194.3737</span><br><span class="alt-slow">804.4846</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f16</td><td><span class="perf-unrated">3.49×</span></td><td>6.3636</td><td><code>torch-eager</code><br><span class="alt-slow"><code>catlass</code></span><br><span class="alt-slow"><code>tilelang</code></span><br><span class="alt-slow"><code>torch.compile</code></span><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>ops-tensor</code></span><br><span class="alt-slow"><code>sgl-kernel-npu</code></span></td><td>22.2076<br><span class="alt-slow">38.9540</span><br><span class="alt-slow">47.2705</span><br><span class="alt-slow">82.2448</span><br><span class="alt-slow">194.3783</span><br><span class="alt-slow">484.1197</span><br><span class="alt-slow">804.6195</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>ds-<wbr>v3-<wbr>decode-<wbr>swiglu</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">3.18×</span></td><td>6.9945</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>sgl-kernel-npu</code></span></td><td>22.2165<br><span class="alt-slow">82.4468</span><br><span class="alt-slow">203.5438</span><br><span class="alt-slow">807.7461</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>ds-<wbr>v3-<wbr>ep8-<wbr>masked</code></td><td class="colsep">bf16</td><td><span class="perf-par">0.96×</span></td><td>0.9621</td><td><code>DeepGEMM-Ascend</code><br><span class="alt-slow"><code>tilelang</code></span><br><span class="alt-slow"><code>catlass</code></span><br><span class="alt-slow"><code>ops-transformer</code></span><br><span class="alt-slow"><code>ops-tensor</code></span><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>torch.compile</code></span><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>sgl-kernel-npu</code></span></td><td>0.9231<br><span class="alt-slow">3.4448</span><br><span class="alt-slow">5.2690</span><br><span class="alt-slow">5.6783</span><br><span class="alt-slow">7.2817</span><br><span class="alt-slow">8.4531</span><br><span class="alt-slow">10.9144</span><br><span class="alt-slow">24.5177</span><br><span class="alt-slow">146.6223</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>ds-<wbr>v3-<wbr>prefill-<wbr>down</code></td><td class="colsep">bf16</td><td><span class="perf-par">0.96×</span></td><td>4.2541</td><td><code>DeepGEMM-Ascend</code><br><span class="alt-slow"><code>tilelang</code></span><br><span class="alt-slow"><code>catlass</code></span><br><span class="alt-slow"><code>ops-tensor</code></span><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>torch.compile</code></span><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>sgl-kernel-npu</code></span></td><td>4.0811<br><span class="alt-slow">11.8012</span><br><span class="alt-slow">18.0575</span><br><span class="alt-slow">24.4017</span><br><span class="alt-slow">46.5489</span><br><span class="alt-slow">105.5396</span><br><span class="alt-slow">108.6451</span><br><span class="alt-slow">1484.0129</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>ds-<wbr>v3-<wbr>prefill-<wbr>mlp-<wbr>up</code></td><td class="colsep">bf16</td><td><span class="perf-par">1.02×</span></td><td>8.3153</td><td><code>DeepGEMM-Ascend</code><br><span class="alt-slow"><code>tilelang</code></span><br><span class="alt-slow"><code>catlass</code></span><br><span class="alt-slow"><code>ops-tensor</code></span><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>torch.compile</code></span><br><span class="alt-slow"><code>sgl-kernel-npu</code></span></td><td>8.4601<br><span class="alt-slow">27.5180</span><br><span class="alt-slow">43.1327</span><br><span class="alt-slow">58.2056</span><br><span class="alt-slow">85.5347</span><br><span class="alt-slow">195.9485</span><br><span class="alt-slow">201.4713</span><br><span class="alt-slow">1530.1875</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>ds-<wbr>v3-<wbr>prefill-<wbr>swiglu</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">6.71×</span></td><td>12.8201</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>sgl-kernel-npu</code></span></td><td>86.0209<br><span class="alt-slow">200.8897</span><br><span class="alt-slow">211.7653</span><br><span class="alt-slow">1535.9467</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>gpt-<wbr>oss-<wbr>120b-<wbr>t4096-<wbr>down</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">2.49×</span></td><td>5.7832</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>14.4243<br><span class="alt-slow">29.2545</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>gpt-<wbr>oss-<wbr>120b-<wbr>t4096-<wbr>up</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">3.22×</span></td><td>8.6245</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>27.8079<br><span class="alt-slow">75.6940</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>gpt-<wbr>oss-<wbr>120b-<wbr>t64-<wbr>down</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">2.65×</span></td><td>1.4885</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>3.9431<br><span class="alt-slow">7.2952</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>gpt-<wbr>oss-<wbr>120b-<wbr>t64-<wbr>up</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">2.16×</span></td><td>2.8830</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>6.2356<br><span class="alt-slow">17.3647</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>gpt-<wbr>oss-<wbr>20b-<wbr>t1024-<wbr>down</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">2.55×</span></td><td>1.4154</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>3.6030<br><span class="alt-slow">7.2639</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>gpt-<wbr>oss-<wbr>20b-<wbr>t1024-<wbr>up</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">3.22×</span></td><td>2.1449</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>6.9083<br><span class="alt-slow">27.1556</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>qwen3-<wbr>30b-<wbr>ep8-<wbr>decode</code></td><td class="colsep">bf16</td><td><span class="perf-ahead">1.61×</span></td><td>0.0213</td><td><code>DeepGEMM-Ascend</code><br><span class="alt-slow"><code>torch.compile</code></span><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>catlass</code></span><br><span class="alt-slow"><code>ops-transformer</code></span><br><span class="alt-slow"><code>ops-tensor</code></span><br><span class="alt-slow"><code>tilelang-ascend</code></span><br><span class="alt-slow"><code>ops-math</code></span><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>sgl-kernel-npu</code></span></td><td>0.0343<br><span class="alt-slow">0.1717</span><br><span class="alt-slow">0.1778</span><br><span class="alt-slow">0.2246</span><br><span class="alt-slow">0.2346</span><br><span class="alt-slow">0.4030</span><br><span class="alt-slow">0.7764</span><br><span class="alt-slow">1.1362</span><br><span class="alt-slow">1.5513</span><br><span class="alt-slow">5.3484</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>qwen3-<wbr>30b-<wbr>ep8-<wbr>routed256</code></td><td class="colsep">bf16</td><td><span class="perf-ahead">1.88×</span></td><td>0.0424</td><td><code>DeepGEMM-Ascend</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>catlass</code></span><br><span class="alt-slow"><code>tilelang</code></span><br><span class="alt-slow"><code>ops-transformer</code></span><br><span class="alt-slow"><code>ops-tensor</code></span><br><span class="alt-slow"><code>torch.compile</code></span><br><span class="alt-slow"><code>vllm-ascend</code></span><br><span class="alt-slow"><code>ops-math</code></span><br><span class="alt-slow"><code>sgl-kernel-npu</code></span></td><td>0.0796<br><span class="alt-slow">0.2776</span><br><span class="alt-slow">0.4503</span><br><span class="alt-slow">0.5334</span><br><span class="alt-slow">0.5608</span><br><span class="alt-slow">0.8039</span><br><span class="alt-slow">1.0947</span><br><span class="alt-slow">3.1240</span><br><span class="alt-slow">7.8334</span><br><span class="alt-slow">10.9467</span></td><td>·</td><td>·</td><td>·</td></tr>
+</tbody>
+</table>
+
+<h2 id="moegroupedgemmmxfp4fwd">MoEGroupedGEMMMXFP4Fwd<a class="headerlink" href="#moegroupedgemmmxfp4fwd" title="Permanent link">&para;</a></h2>
+<div class="wl-key"><ul class="wl-rows">
+<li><code class="wl-id">dsv4-<wbr>dec-<wbr>b256-<wbr>down-<wbr>float8_e8m0fnu</code><span class="wl-delta">a: [32, 256, 2048]; a_scale: [32, 256, 16]; b: [32, 4096, 1024]; b_scale: [32, 4096, 64]; layout_metadata: [32]; output: [32, 256, 4096] · dtype=·</span></li>
+<li><code class="wl-id">dsv4-<wbr>dec-<wbr>b256-<wbr>up</code><span class="wl-delta">a: [32, 256, 4096]; a_scale: [32, 256, 32]; b: [32, 4096, 2048]; b_scale: [32, 4096, 128]; layout_metadata: [32]; output: [32, 256, 4096] · dtype=f32</span></li>
+<li><code class="wl-id">dsv4-<wbr>dec-<wbr>b256-<wbr>up-<wbr>float8_e8m0fnu</code><span class="wl-delta">a: [32, 256, 4096]; a_scale: [32, 256, 32]; b: [32, 4096, 2048]; b_scale: [32, 4096, 128]; layout_metadata: [32]; output: [32, 256, 4096] · dtype=·</span></li>
+<li><code class="wl-id">dsv4-<wbr>dec-<wbr>b64-<wbr>down-<wbr>float8_e8m0fnu</code><span class="wl-delta">a: [32, 64, 2048]; a_scale: [32, 64, 16]; b: [32, 4096, 1024]; b_scale: [32, 4096, 64]; layout_metadata: [32]; output: [32, 64, 4096] · dtype=·</span></li>
+<li><code class="wl-id">dsv4-<wbr>dec-<wbr>b64-<wbr>up-<wbr>float8_e8m0fnu</code><span class="wl-delta">a: [32, 64, 4096]; a_scale: [32, 64, 32]; b: [32, 4096, 2048]; b_scale: [32, 4096, 128]; layout_metadata: [32]; output: [32, 64, 4096] · dtype=·</span></li>
+<li><code class="wl-id">dsv4-<wbr>ep8-<wbr>32k-<wbr>down-<wbr>float8_e8m0fnu</code><span class="wl-delta">a: [24576, 2048]; a_scale: [24576, 16]; b: [32, 4096, 1024]; b_scale: [32, 4096, 64]; layout_metadata: [24576]; output: [24576, 4096] · dtype=·</span></li>
+<li><code class="wl-id">dsv4-<wbr>ep8-<wbr>32k-<wbr>up-<wbr>float8_e8m0fnu</code><span class="wl-delta">a: [24576, 4096]; a_scale: [24576, 32]; b: [32, 4096, 2048]; b_scale: [32, 4096, 128]; layout_metadata: [24576]; output: [24576, 4096] · dtype=·</span></li>
+<li><code class="wl-id">dsv4-<wbr>ep8-<wbr>4k-<wbr>down-<wbr>float8_e8m0fnu</code><span class="wl-delta">a: [4096, 2048]; a_scale: [4096, 16]; b: [32, 4096, 1024]; b_scale: [32, 4096, 64]; layout_metadata: [4096]; output: [4096, 4096] · dtype=·</span></li>
+<li><code class="wl-id">dsv4-<wbr>ep8-<wbr>4k-<wbr>up-<wbr>float8_e8m0fnu</code><span class="wl-delta">a: [4096, 4096]; a_scale: [4096, 32]; b: [32, 4096, 2048]; b_scale: [32, 4096, 128]; layout_metadata: [4096]; output: [4096, 4096] · dtype=·</span></li>
+</ul></div>
+
+<table>
+<thead>
+<tr>
+<th rowspan="2">Workload</th>
+<th rowspan="2" class="colsep">dtype</th>
+<th>Ratio</th>
+<th>Device time</th>
+<th colspan="2">Alternatives</th>
+<th>Throughput</th>
+<th>SOL</th>
+<th>Bound</th>
+</tr>
+<tr>
+<th class="subhead">alt / ours</th>
+<th class="subhead">ms</th>
+<th class="subhead">name</th>
+<th class="subhead">ms</th>
+<th class="subhead">TFLOP/s</th>
+<th class="subhead">of ceiling</th>
+<th class="subhead">by</th>
+</tr>
+</thead>
+<tbody>
+<tr><td class="wl-name" rowspan="1"><code>dsv4-<wbr>dec-<wbr>b256-<wbr>down-<wbr>float8_e8m0fnu</code></td><td class="colsep">·</td><td><span class="perf-unrated">14.98×</span></td><td>9.9974</td><td><code>torch-eager</code></td><td>149.7859</td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>dsv4-<wbr>dec-<wbr>b256-<wbr>up</code></td><td class="colsep">f32</td><td><span class="perf-unrated">15.66×</span></td><td>19.0794</td><td><code>torch-eager</code></td><td>298.8315</td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>dsv4-<wbr>dec-<wbr>b256-<wbr>up-<wbr>float8_e8m0fnu</code></td><td class="colsep">·</td><td><span class="perf-unrated">15.26×</span></td><td>19.6088</td><td><code>torch-eager</code></td><td>299.2143</td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>dsv4-<wbr>dec-<wbr>b64-<wbr>down-<wbr>float8_e8m0fnu</code></td><td class="colsep">·</td><td><span class="perf-unrated">17.78×</span></td><td>8.4112</td><td><code>torch-eager</code></td><td>149.5533</td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>dsv4-<wbr>dec-<wbr>b64-<wbr>up-<wbr>float8_e8m0fnu</code></td><td class="colsep">·</td><td><span class="perf-unrated">18.07×</span></td><td>16.5232</td><td><code>torch-eager</code></td><td>298.6048</td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>dsv4-<wbr>ep8-<wbr>32k-<wbr>down-<wbr>float8_e8m0fnu</code></td><td class="colsep">·</td><td><span class="perf-unrated">6.25×</span></td><td>26.7653</td><td><code>torch-eager</code></td><td>167.3041</td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>dsv4-<wbr>ep8-<wbr>32k-<wbr>up-<wbr>float8_e8m0fnu</code></td><td class="colsep">·</td><td><span class="perf-unrated">6.38×</span></td><td>52.0846</td><td><code>torch-eager</code></td><td>332.3882</td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>dsv4-<wbr>ep8-<wbr>4k-<wbr>down-<wbr>float8_e8m0fnu</code></td><td class="colsep">·</td><td><span class="perf-unrated">12.34×</span></td><td>12.3439</td><td><code>torch-eager</code></td><td>152.2944</td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>dsv4-<wbr>ep8-<wbr>4k-<wbr>up-<wbr>float8_e8m0fnu</code></td><td class="colsep">·</td><td><span class="perf-unrated">12.71×</span></td><td>23.8890</td><td><code>torch-eager</code></td><td>303.7354</td><td>·</td><td>·</td><td>·</td></tr>
+</tbody>
+</table>
+
+<h2 id="moepermutealignfwd">MoEPermuteAlignFwd<a class="headerlink" href="#moepermutealignfwd" title="Permanent link">&para;</a></h2>
+<div class="wl-key"><ul class="wl-rows">
+<li><code class="wl-id">ds-<wbr>v3-<wbr>t1</code><span class="wl-delta">expert_ids: [254]; num_tokens_post_pad: [1]; sorted_token_ids: [16199]; topk_ids: [1, 8] · dtype=·</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>t32</code><span class="wl-delta">expert_ids: [257]; num_tokens_post_pad: [1]; sorted_token_ids: [16447]; topk_ids: [32, 8] · dtype=·</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>t4096</code><span class="wl-delta">expert_ids: [765]; num_tokens_post_pad: [1]; sorted_token_ids: [48959]; topk_ids: [4096, 8] · dtype=·</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>t512</code><span class="wl-delta">expert_ids: [317]; num_tokens_post_pad: [1]; sorted_token_ids: [20287]; topk_ids: [512, 8] · dtype=·</span></li>
+<li><code class="wl-id">kimi-<wbr>k2-<wbr>t1</code><span class="wl-delta">expert_ids: [380]; num_tokens_post_pad: [1]; sorted_token_ids: [24263]; topk_ids: [1, 8] · dtype=·</span></li>
+<li><code class="wl-id">kimi-<wbr>k2-<wbr>t32</code><span class="wl-delta">expert_ids: [383]; num_tokens_post_pad: [1]; sorted_token_ids: [24511]; topk_ids: [32, 8] · dtype=·</span></li>
+<li><code class="wl-id">kimi-<wbr>k2-<wbr>t4096</code><span class="wl-delta">expert_ids: [891]; num_tokens_post_pad: [1]; sorted_token_ids: [57023]; topk_ids: [4096, 8] · dtype=·</span></li>
+<li><code class="wl-id">kimi-<wbr>k2-<wbr>t512</code><span class="wl-delta">expert_ids: [443]; num_tokens_post_pad: [1]; sorted_token_ids: [28351]; topk_ids: [512, 8] · dtype=·</span></li>
+<li><code class="wl-id">qwen3-<wbr>235b-<wbr>t1</code><span class="wl-delta">expert_ids: [128]; num_tokens_post_pad: [1]; sorted_token_ids: [8135]; topk_ids: [1, 8] · dtype=·</span></li>
+<li><code class="wl-id">qwen3-<wbr>235b-<wbr>t32</code><span class="wl-delta">expert_ids: [131]; num_tokens_post_pad: [1]; sorted_token_ids: [8383]; topk_ids: [32, 8] · dtype=·</span></li>
+<li><code class="wl-id">qwen3-<wbr>235b-<wbr>t4096</code><span class="wl-delta">expert_ids: [639]; num_tokens_post_pad: [1]; sorted_token_ids: [40895]; topk_ids: [4096, 8] · dtype=·</span></li>
+<li><code class="wl-id">qwen3-<wbr>235b-<wbr>t512</code><span class="wl-delta">expert_ids: [191]; num_tokens_post_pad: [1]; sorted_token_ids: [12223]; topk_ids: [512, 8] · dtype=·</span></li>
+</ul></div>
+
+<table>
+<thead>
+<tr>
+<th rowspan="2">Workload</th>
+<th rowspan="2" class="colsep">dtype</th>
+<th>Ratio</th>
+<th>Device time</th>
+<th colspan="2">Alternatives</th>
+<th>Throughput</th>
+<th>SOL</th>
+<th>Bound</th>
+</tr>
+<tr>
+<th class="subhead">alt / ours</th>
+<th class="subhead">ms</th>
+<th class="subhead">name</th>
+<th class="subhead">ms</th>
+<th class="subhead">TFLOP/s</th>
+<th class="subhead">of ceiling</th>
+<th class="subhead">by</th>
+</tr>
+</thead>
+<tbody>
+<tr><td class="wl-name" rowspan="1"><code>ds-<wbr>v3-<wbr>t1</code></td><td class="colsep">·</td><td><span class="perf-unrated">0.17×</span></td><td>0.0346</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>0.00572<br><span class="alt-slow">0.0654</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>ds-<wbr>v3-<wbr>t32</code></td><td class="colsep">·</td><td><span class="perf-unrated">0.11×</span></td><td>0.0539</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>0.00618<br><span class="alt-slow">0.0863</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>ds-<wbr>v3-<wbr>t4096</code></td><td class="colsep">·</td><td><span class="perf-unrated">0.13×</span></td><td>0.0569</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>0.00725<br><span class="alt-slow">0.2847</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>ds-<wbr>v3-<wbr>t512</code></td><td class="colsep">·</td><td><span class="perf-unrated">0.17×</span></td><td>0.0385</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>0.0066<br><span class="alt-slow">0.1115</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>kimi-<wbr>k2-<wbr>t1</code></td><td class="colsep">·</td><td><span class="perf-unrated">0.12×</span></td><td>0.0512</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>0.00617<br><span class="alt-slow">0.0672</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>kimi-<wbr>k2-<wbr>t32</code></td><td class="colsep">·</td><td><span class="perf-unrated">0.09×</span></td><td>0.0709</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>0.00627<br><span class="alt-slow">0.0874</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>kimi-<wbr>k2-<wbr>t4096</code></td><td class="colsep">·</td><td><span class="perf-unrated">0.12×</span></td><td>0.0633</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>0.00743<br><span class="alt-slow">0.3953</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>kimi-<wbr>k2-<wbr>t512</code></td><td class="colsep">·</td><td><span class="perf-unrated">0.15×</span></td><td>0.0435</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>0.00653<br><span class="alt-slow">0.1235</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>qwen3-<wbr>235b-<wbr>t1</code></td><td class="colsep">·</td><td><span class="perf-unrated">0.31×</span></td><td>0.0189</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>0.0059<br><span class="alt-slow">0.0623</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>qwen3-<wbr>235b-<wbr>t32</code></td><td class="colsep">·</td><td><span class="perf-unrated">0.17×</span></td><td>0.0361</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>0.00612<br><span class="alt-slow">0.0844</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>qwen3-<wbr>235b-<wbr>t4096</code></td><td class="colsep">·</td><td><span class="perf-unrated">0.14×</span></td><td>0.0487</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>0.00696<br><span class="alt-slow">0.1720</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>qwen3-<wbr>235b-<wbr>t512</code></td><td class="colsep">·</td><td><span class="perf-unrated">0.19×</span></td><td>0.0327</td><td><code>torch-eager</code><br><span class="alt-slow"><code>torch.compile</code></span></td><td>0.00621<br><span class="alt-slow">0.1009</span></td><td>·</td><td>·</td><td>·</td></tr>
+</tbody>
+</table>
+
+<h2 id="moepostpermutefwd">MoEPostPermuteFwd<a class="headerlink" href="#moepostpermutefwd" title="Permanent link">&para;</a></h2>
+<div class="wl-key"><ul class="wl-rows">
+<li><code class="wl-id">decode-<wbr>t32</code><span class="wl-delta">expert_output: [64, 128]; inverse_indices: [64]; output: [32, 128]; topk_weights: [32, 2] · dtype=bf16, bf16/bf16, f16, f16/f16</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>ep8-<wbr>t100</code><span class="wl-delta">expert_output: [800, 7168]; inverse_indices: [800]; output: [100, 7168]; topk_weights: [100, 8] · dtype=bf16, f16</span></li>
+<li><code class="wl-id">prefill-<wbr>t512</code><span class="wl-delta">expert_output: [1024, 128]; inverse_indices: [1024]; output: [512, 128]; topk_weights: [512, 2] · dtype=bf16, f16</span></li>
+<li><code class="wl-id">qwen3-<wbr>30b-<wbr>ep8-<wbr>b1</code><span class="wl-delta">expert_output: [8, 2048]; inverse_indices: [8]; output: [1, 2048]; topk_weights: [1, 8] · dtype=bf16</span></li>
+</ul></div>
+
+<table>
+<thead>
+<tr>
+<th rowspan="2">Workload</th>
+<th rowspan="2" class="colsep">dtype</th>
+<th>Ratio</th>
+<th>Device time</th>
+<th colspan="2">Alternatives</th>
+<th>Throughput</th>
+<th>SOL</th>
+<th>Bound</th>
+</tr>
+<tr>
+<th class="subhead">alt / ours</th>
+<th class="subhead">ms</th>
+<th class="subhead">name</th>
+<th class="subhead">ms</th>
+<th class="subhead">TFLOP/s</th>
+<th class="subhead">of ceiling</th>
+<th class="subhead">by</th>
+</tr>
+</thead>
+<tbody>
+<tr><td class="wl-name" rowspan="4"><code>decode-<wbr>t32</code></td><td class="colsep">bf16</td><td><span class="perf-ahead">2.88×</span></td><td>0.0019</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>torch-eager</code></span></td><td>0.00548<br><span class="alt-slow">0.0165</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">bf16/bf16</td><td><span class="perf-ahead">2.92×</span></td><td>0.00191</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>torch-eager</code></span></td><td>0.00557<br><span class="alt-slow">0.0166</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f16</td><td><span class="perf-ahead">2.85×</span></td><td>0.00193</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>sgl-kernel-npu</code></span></td><td>0.00551<br><span class="alt-slow">0.0166</span><br><span class="alt-slow">0.0390</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f16/f16</td><td><span class="perf-ahead">2.84×</span></td><td>0.00196</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>torch-eager</code></span></td><td>0.00556<br><span class="alt-slow">0.0167</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="2"><code>ds-<wbr>v3-<wbr>ep8-<wbr>t100</code></td><td class="colsep">bf16</td><td><span class="perf-ahead">1.54×</span></td><td>0.00924</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>torch-eager</code></span></td><td>0.0142<br><span class="alt-slow">0.0449</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f16</td><td><span class="perf-ahead">1.51×</span></td><td>0.00943</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>torch-eager</code></span></td><td>0.0142<br><span class="alt-slow">0.0458</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="2"><code>prefill-<wbr>t512</code></td><td class="colsep">bf16</td><td><span class="perf-ahead">3.50×</span></td><td>0.00278</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>torch-eager</code></span></td><td>0.00973<br><span class="alt-slow">0.0223</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f16</td><td><span class="perf-ahead">3.46×</span></td><td>0.00281</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>torch-eager</code></span></td><td>0.00974<br><span class="alt-slow">0.0227</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>qwen3-<wbr>30b-<wbr>ep8-<wbr>b1</code></td><td class="colsep">bf16</td><td><span class="perf-ahead">1.61×</span></td><td>0.00213</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>torch-eager</code></span></td><td>0.00344<br><span class="alt-slow">0.0172</span></td><td>·</td><td>·</td><td>·</td></tr>
+</tbody>
+</table>
+
+<h2 id="moeprepermutefwd">MoEPrePermuteFwd<a class="headerlink" href="#moeprepermutefwd" title="Permanent link">&para;</a></h2>
+<div class="wl-key"><ul class="wl-rows">
+<li><code class="wl-id">decode-<wbr>t32</code><span class="wl-delta">expert_input: [64, 128]; hidden_states: [32, 128]; inverse_indices: [64]; layout_metadata: [4]; local_expert_ids: [32, 2] · dtype=bf16, f16</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>ep8-<wbr>t100</code><span class="wl-delta">expert_input: [800, 7168]; hidden_states: [100, 7168]; inverse_indices: [800]; layout_metadata: [32]; local_expert_ids: [100, 8] · dtype=bf16, f16</span></li>
+<li><code class="wl-id">prefill-<wbr>t512</code><span class="wl-delta">expert_input: [1024, 128]; hidden_states: [512, 128]; inverse_indices: [1024]; layout_metadata: [4]; local_expert_ids: [512, 2] · dtype=bf16, f16</span></li>
+<li><code class="wl-id">qwen3-<wbr>30b-<wbr>ep8-<wbr>b1</code><span class="wl-delta">expert_input: [8, 2048]; hidden_states: [1, 2048]; inverse_indices: [8]; layout_metadata: [16]; local_expert_ids: [1, 8] · dtype=bf16</span></li>
+</ul></div>
+
+<table>
+<thead>
+<tr>
+<th rowspan="2">Workload</th>
+<th rowspan="2" class="colsep">dtype</th>
+<th>Ratio</th>
+<th>Device time</th>
+<th colspan="2">Alternatives</th>
+<th>Throughput</th>
+<th>SOL</th>
+<th>Bound</th>
+</tr>
+<tr>
+<th class="subhead">alt / ours</th>
+<th class="subhead">ms</th>
+<th class="subhead">name</th>
+<th class="subhead">ms</th>
+<th class="subhead">TFLOP/s</th>
+<th class="subhead">of ceiling</th>
+<th class="subhead">by</th>
+</tr>
+</thead>
+<tbody>
+<tr><td class="wl-name" rowspan="2"><code>decode-<wbr>t32</code></td><td class="colsep">bf16</td><td><span class="perf-ahead">3.93×</span></td><td>0.00203</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>torch.compile</code></span></td><td>0.00798<br><span class="alt-slow">0.0372</span><br><span class="alt-slow">0.0442</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f16</td><td><span class="perf-ahead">3.94×</span></td><td>0.002</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>torch.compile</code></span></td><td>0.00787<br><span class="alt-slow">0.0368</span><br><span class="alt-slow">0.0442</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="2"><code>ds-<wbr>v3-<wbr>ep8-<wbr>t100</code></td><td class="colsep">bf16</td><td><span class="perf-ahead">1.45×</span></td><td>0.00831</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>torch.compile</code></span></td><td>0.0120<br><span class="alt-slow">0.0504</span><br><span class="alt-slow">0.0699</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f16</td><td><span class="perf-ahead">1.49×</span></td><td>0.00826</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>torch.compile</code></span></td><td>0.0123<br><span class="alt-slow">0.0507</span><br><span class="alt-slow">0.0700</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="2"><code>prefill-<wbr>t512</code></td><td class="colsep">bf16</td><td><span class="perf-ahead">1.23×</span></td><td>0.00633</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>torch.compile</code></span></td><td>0.00776<br><span class="alt-slow">0.0455</span><br><span class="alt-slow">0.0502</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f16</td><td><span class="perf-ahead">1.24×</span></td><td>0.00634</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>torch.compile</code></span></td><td>0.00787<br><span class="alt-slow">0.0456</span><br><span class="alt-slow">0.0500</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>qwen3-<wbr>30b-<wbr>ep8-<wbr>b1</code></td><td class="colsep">bf16</td><td><span class="perf-ahead">2.89×</span></td><td>0.00177</td><td><code>ops-transformer</code><br><span class="alt-slow"><code>torch-eager</code></span><br><span class="alt-slow"><code>torch.compile</code></span></td><td>0.0051<br><span class="alt-slow">0.0362</span><br><span class="alt-slow">0.0415</span></td><td>·</td><td>·</td><td>·</td></tr>
+</tbody>
+</table>
+
+<h2 id="sharedexpertmlpfwd">SharedExpertMLPFwd<a class="headerlink" href="#sharedexpertmlpfwd" title="Permanent link">&para;</a></h2>
+<div class="wl-key"><ul class="wl-rows">
+<li><code class="wl-id">ds-<wbr>v3-<wbr>t32</code><span class="wl-delta">hidden_states: [32, 7168]; output: [32, 7168]; w_down: [7168, 2048]; w_gate_up: [4096, 7168] · dtype=bf16, f16</span></li>
+<li><code class="wl-id">ds-<wbr>v3-<wbr>t4096</code><span class="wl-delta">hidden_states: [4096, 7168]; output: [4096, 7168]; w_down: [7168, 2048]; w_gate_up: [4096, 7168] · dtype=bf16</span></li>
+<li><code class="wl-id">glm45-<wbr>t32</code><span class="wl-delta">hidden_states: [32, 5120]; output: [32, 5120]; w_down: [5120, 1536]; w_gate_up: [3072, 5120] · dtype=bf16</span></li>
+<li><code class="wl-id">kimi-<wbr>k2-<wbr>t1</code><span class="wl-delta">hidden_states: [1, 7168]; output: [1, 7168]; w_down: [7168, 18432]; w_gate_up: [36864, 7168] · dtype=bf16</span></li>
+<li><code class="wl-id">kimi-<wbr>k2-<wbr>t512</code><span class="wl-delta">hidden_states: [512, 7168]; output: [512, 7168]; w_down: [7168, 18432]; w_gate_up: [36864, 7168] · dtype=bf16</span></li>
+</ul></div>
+
+<table>
+<thead>
+<tr>
+<th rowspan="2">Workload</th>
+<th rowspan="2" class="colsep">dtype</th>
+<th>Ratio</th>
+<th>Device time</th>
+<th colspan="2">Alternatives</th>
+<th>Throughput</th>
+<th>SOL</th>
+<th>Bound</th>
+</tr>
+<tr>
+<th class="subhead">alt / ours</th>
+<th class="subhead">ms</th>
+<th class="subhead">name</th>
+<th class="subhead">ms</th>
+<th class="subhead">TFLOP/s</th>
+<th class="subhead">of ceiling</th>
+<th class="subhead">by</th>
+</tr>
+</thead>
+<tbody>
+<tr><td class="wl-name" rowspan="2"><code>ds-<wbr>v3-<wbr>t32</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">3.89×</span></td><td>0.0491</td><td><code>torch-eager</code><br><span class="alt-slow"><code>vllm-ascend</code></span></td><td>0.1909<br><span class="alt-slow">1.1817</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="colsep">f16</td><td><span class="perf-unrated">3.90×</span></td><td>0.0490</td><td><code>torch-eager</code><br><span class="alt-slow"><code>vllm-ascend</code></span></td><td>0.1912<br><span class="alt-slow">1.1818</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>ds-<wbr>v3-<wbr>t4096</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">15.80×</span></td><td>0.8606</td><td><code>torch-eager</code><br><span class="alt-slow"><code>vllm-ascend</code></span></td><td>13.6017<br><span class="alt-slow">28.5640</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>glm45-<wbr>t32</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">4.06×</span></td><td>0.0282</td><td><code>torch-eager</code><br><span class="alt-slow"><code>vllm-ascend</code></span></td><td>0.1144<br><span class="alt-slow">0.8649</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>kimi-<wbr>k2-<wbr>t1</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">4.80×</span></td><td>0.2704</td><td><code>torch-eager</code><br><span class="alt-slow"><code>vllm-ascend</code></span></td><td>1.2975<br><span class="alt-slow">11.0522</span></td><td>·</td><td>·</td><td>·</td></tr>
+<tr><td class="wl-name" rowspan="1"><code>kimi-<wbr>k2-<wbr>t512</code></td><td class="colsep">bf16</td><td><span class="perf-unrated">16.21×</span></td><td>1.0055</td><td><code>torch-eager</code><br><span class="alt-slow"><code>vllm-ascend</code></span></td><td>16.3036<br><span class="alt-slow">34.9462</span></td><td>·</td><td>·</td><td>·</td></tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 tile-ai
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/yyttt6/TileOPs" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.indexes", "navigation.top", "search.suggest", "search.highlight", "content.code.copy", "content.code.annotate"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>
