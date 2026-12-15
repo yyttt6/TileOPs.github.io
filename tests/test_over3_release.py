@@ -12,10 +12,11 @@ def snapshot():
 
 
 def test_over3_exact_release_scope_and_unchanged_measurements(snapshot):
-    assert len(snapshot["rows"]) == 8905
-    # The separate 100-case release is appended by compose_baselines.
-    original = snapshot["rows"][:7735]
-    extra = snapshot["rows"][7735:7835]
+    assert len(snapshot["rows"]) == 8893
+    # The separate 100-case release is appended by compose_baselines; 12 defective
+    # MoEPermuteAlignFwdOp torch-eager rows (PadV3-only) were retired from original.
+    original = snapshot["rows"][:7723]
+    extra = snapshot["rows"][7723:7823]
     new_ids = {r["measurement_id"] for r in extra}
     assert len(new_ids) == len(extra) == 100
     assert new_ids.isdisjoint(r["measurement_id"] for r in original)
@@ -24,8 +25,8 @@ def test_over3_exact_release_scope_and_unchanged_measurements(snapshot):
     changed = [row for row in original if row.get("baseline_evidence", {}).get("campaign") == "over3-refresh-20261116"]
     assert len(changed) == 2118
     unchanged = [row for row in original if row not in changed]
-    assert len(unchanged) == 5617
-    assert hashlib.sha256(json.dumps(unchanged, sort_keys=True).encode()).hexdigest() == "6cd4251038798ba3971b1009155f566a60eebfc208fd877659466a437931cacb"
+    assert len(unchanged) == 5605
+    assert hashlib.sha256(json.dumps(unchanged, sort_keys=True).encode()).hexdigest() == "3780906be973258c98c82ad662dded54bb8a83fb3c59c5bbd73017b679947612"
     assert all(row["samples"] == 15 for row in changed)
 
 
@@ -35,9 +36,12 @@ def test_cross_library_reuse_is_labelled_and_retired_native_ids_are_not_current(
     assert all(row["library"] == f"{row['requested_library']} (via {row['actual_library']})" for row in alternative)
     assert all(row["baseline_evidence"]["alternative_api_not_target_native"] for row in alternative)
     retired = set(snapshot["retired_measurement_ids"])
-    assert len(retired) == 34
+    assert len(retired) == 46
     assert not retired.intersection(row["measurement_id"] for row in snapshot["rows"])
     assert retired.issubset(row["measurement_id"] for row in snapshot["historical_rows"])
+    moe_rows = [row for row in snapshot["rows"] if row["op"] == "MoEPermuteAlignFwdOp"]
+    assert len(moe_rows) == 12
+    assert {row["library"] for row in moe_rows} == {"torch.compile"}
 
 
 def test_changed_causal_state_contract_does_not_borrow_old_tileops_output(snapshot):
@@ -93,10 +97,10 @@ def test_published_download_is_strict_json():
         raise ValueError(f"Non-JSON constant: {value}")
 
     data = json.loads(path.read_text(), parse_constant=reject_non_json_constant)
-    assert data["baseline_release"] == "over3-refresh-20261116+upstream12-20261125+torch-compile-20261204+public-overloads-20261207"
+    assert data["baseline_release"] == "over3-refresh-20261116+upstream12-20261125+torch-compile-20261204+public-overloads-20261207+retire-moe-permute-align-eager-20261215"
 
 def test_compile_release_has_unique_contracts_receipts_and_windows(snapshot):
-    rows = snapshot["rows"][7835:8887]
+    rows = snapshot["rows"][7823:8875]
     assert len(rows) == len({row["measurement_id"] for row in rows}) == 1052
     assert all(row["library"] == "torch.compile" and row["samples"] == 15 for row in rows)
     evidence = [row["baseline_evidence"] for row in rows]
@@ -105,7 +109,7 @@ def test_compile_release_has_unique_contracts_receipts_and_windows(snapshot):
     assert len({w for e in evidence for w in e["window_sha256"]}) == 15780
 
 def test_public_overload_rows_have_distinct_guarded_windows(snapshot):
-    rows = snapshot["rows"][8887:]
+    rows = snapshot["rows"][8875:]
     assert len(rows) == len({r["measurement_id"] for r in rows}) == 18
     assert {r["op"] for r in rows} == {"ClampFwdOp", "LerpFwdOp", "MaskedFillFwdOp"}
     assert all(r["samples"] == 15 and len(r["profile_sha256"]) == 15 and len(r["guard_sha256"]) == 64 for r in rows)
