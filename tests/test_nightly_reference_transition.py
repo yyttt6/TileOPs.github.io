@@ -55,3 +55,24 @@ def test_final21_reuses_only_the_audited_previous_entries(monkeypatch):
         assert identity(op, compat.FINAL21_SOURCE) == identity(op, compat.POST_HADAMARD_SOURCE)
     for op in ("GQAPagedFwdOp", "GQADenseFwdOp", "SharedExpertMLPFwdOp", "MLAPagedFwdOp"):
         assert identity(op, compat.FINAL21_SOURCE) == "overlay:" + compat.FINAL21_SOURCE
+
+
+def test_post_kda_and_pr152_reuse_only_unaffected_operators(monkeypatch):
+    monkeypatch.setattr(compat, "_with_overlay", lambda digest: "overlay:" + digest)
+
+    def identity(op, digest):
+        monkeypatch.setattr(
+            compat, "reference_source_digest", lambda _: (digest, "independent-reference")
+        )
+        return compat.reuse_unchanged_reference_identity(
+            None,
+            op,
+            {"source_mode": "independent-reference", "source": "overlay:" + digest},
+        )["source"]
+
+    for op in compat.PUBLIC_212_UNCHANGED:
+        assert identity(op, compat.POST_KDA_ASC_SOURCE) == identity(op, compat.PUBLIC_212_SOURCE)
+    for op in compat.PUBLIC_212_UNCHANGED - {"DSADenseFwdOp", "DSAPagedFwdOp"}:
+        assert identity(op, compat.POST_PR152_SOURCE) == identity(op, compat.PUBLIC_212_SOURCE)
+    for op in ("DSADenseFwdOp", "DSAPagedFwdOp", "DSASeparateKVFwdOp"):
+        assert identity(op, compat.POST_PR152_SOURCE) == "overlay:" + compat.POST_PR152_SOURCE

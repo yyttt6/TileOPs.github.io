@@ -31,6 +31,43 @@ def fd_gap():
     )
 
 
+def probe_timeout_gap():
+    return dict(
+        phase="finished",
+        exit_code=78,
+        performance_valid=False,
+        visibility_lost=True,
+        conflict_detected=False,
+        workload_completed=True,
+        workload_exit_code=0,
+        failure_snapshot=dict(
+            kind="device_visibility_lost",
+            sample=dict(
+                time="2026-12-15T22:05:39.750538+00:00",
+                state="unknown",
+                reasons=[
+                    "probe failed: Command '['/usr/bin/python3', '-I', '-S', '-B', "
+                    "'/usr/local/libexec/ascend-npu/npu_guard.py', '_probe']' "
+                    "timed out after 10 seconds"
+                ],
+                probe_error=dict(
+                    type="TimeoutExpired",
+                    message=(
+                        "Command '['/usr/bin/python3', '-I', '-S', '-B', "
+                        "'/usr/local/libexec/ascend-npu/npu_guard.py', '_probe']' "
+                        "timed out after 10 seconds"
+                    ),
+                ),
+            ),
+        ),
+    )
+
+
+def test_probe_timeout_visibility_gap_is_retryable():
+    guard = probe_timeout_gap()
+    assert controller.fd_visibility_failure(guard["exit_code"], guard)
+
+
 @pytest.mark.parametrize(
     "changes",
     [
@@ -39,6 +76,25 @@ def fd_gap():
         {"workload_completed": False},
         {"workload_exit_code": 1},
         {"failure_snapshot": {"kind": "device_unhealthy"}},
+        {
+            "failure_snapshot": {
+                "kind": "device_visibility_lost",
+                "sample": {
+                    "state": "unknown",
+                    "probe_error": {"type": "CalledProcessError", "message": "rc=1"},
+                },
+            }
+        },
+        {
+            "failure_snapshot": {
+                "kind": "device_visibility_lost",
+                "sample": {
+                    "state": "unknown",
+                    "probe_error": {"type": "TimeoutExpired", "message": "timeout"},
+                    "external_pids": [1234],
+                },
+            }
+        },
     ],
 )
 def test_other_guard_failures_stay_invalid(changes):
@@ -47,7 +103,18 @@ def test_other_guard_failures_stay_invalid(changes):
 
 
 @pytest.mark.parametrize(
-    "fault", ["none", "guard", "numeric", "transient", "persistent", "list-gap", "list-persistent"]
+    "fault",
+    [
+        "none",
+        "guard",
+        "numeric",
+        "transient",
+        "transient-timeout",
+        "persistent",
+        "list-gap",
+        "list-timeout",
+        "list-persistent",
+    ],
 )
 def test_batches_checkpoint_complete_guards_and_restart_untouched_work(
     monkeypatch, tmp_path, fault
@@ -80,8 +147,11 @@ def test_batches_checkpoint_complete_guards_and_restart_untouched_work(
 
         list_calls.append(cmd)
         Path(cmd[cmd.index("--output") + 1]).write_text(json.dumps(selection))
-        if fault == "list-persistent" or (fault == "list-gap" and len(list_calls) == 1):
-            Path(cmd[cmd.index("--receipt") + 1]).write_text(json.dumps(fd_gap()))
+        if fault == "list-persistent" or (
+            fault in {"list-gap", "list-timeout"} and len(list_calls) == 1
+        ):
+            receipt = probe_timeout_gap() if fault == "list-timeout" else fd_gap()
+            Path(cmd[cmd.index("--receipt") + 1]).write_text(json.dumps(receipt))
             return SimpleNamespace(returncode=78)
         return SimpleNamespace(returncode=0)
 
@@ -122,9 +192,12 @@ def test_batches_checkpoint_complete_guards_and_restart_untouched_work(
         guard = dict(
             owner=owner, exit_code=code, performance_valid=not code, workload_completed=True
         )
-        if fault == "persistent" or (fault == "transient" and len(calls) == 1):
+        if fault == "persistent" or (
+            fault in {"transient", "transient-timeout"} and len(calls) == 1
+        ):
             code = 78
-            guard = dict(fd_gap(), owner=owner)
+            gap = probe_timeout_gap() if fault == "transient-timeout" else fd_gap()
+            guard = dict(gap, owner=owner)
         return dict(
             code=code,
             seconds=1,
@@ -149,7 +222,7 @@ def test_batches_checkpoint_complete_guards_and_restart_untouched_work(
     ]:
         monkeypatch.setenv(name, value)
     monkeypatch.setattr(sys, "argv", ["nightly", "--source", str(source), "--output", str(out)])
-    success = fault in {"none", "transient", "list-gap"}
+    success = fault in {"none", "transient", "transient-timeout", "list-gap", "list-timeout"}
     if success:
         controller.main()
     else:
@@ -162,8 +235,8 @@ def test_batches_checkpoint_complete_guards_and_restart_untouched_work(
     receipts = json.loads((out / "receipts.json").read_text())
     assert set(receipts) == set(ops)
     assert (out / "snapshot").exists() == success
-    if fault in {"transient", "persistent"}:
-        retried = ops[:8] if fault == "transient" else ops
+    if fault in {"transient", "transient-timeout", "persistent"}:
+        retried = ops[:8] if fault in {"transient", "transient-timeout"} else ops
         assert len(calls) == 2 + len(retried)
         for name in retried:
             receipt = receipts[name]

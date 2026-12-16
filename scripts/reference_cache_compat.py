@@ -198,6 +198,11 @@ def _with_overlay(source_digest):
 
 
 PUBLIC_212_SOURCE = "af99005e05132ec1df8401ca81ce3d1041cf894044df349debd6d894be62ab82"
+# #163 (elementwise workloads), #157 (dense MHA workload), and #158 (new KDAAscFwdOp
+# workload) do not modify any reference or input factory for the 48 PUBLIC_212_UNCHANGED ops.
+POST_KDA_ASC_SOURCE = "42f056da853381b5b868b907c4774172c3567fc9f917be2319360f62e68312cf"
+# #152 only modifies workloads/attention/dsa.py; all non-DSA independent references remain identical.
+POST_PR152_SOURCE = "b01e1bdb572becb8642e65db02c31931c06e1e93babf228dedbfeed36c510f53"
 PUBLIC_212_UNCHANGED = frozenset(
     """
 BatchNormBwdOp
@@ -271,6 +276,14 @@ def reuse_unchanged_reference_identity(source, op, identity):
         return identity
     # Only the merged elementwise workloads changed. The other references and
     # input factories in this audited transition retain their prior Golden keys.
+    if digest == POST_PR152_SOURCE and op in (
+        PUBLIC_212_UNCHANGED - {"DSADenseFwdOp", "DSAPagedFwdOp"}
+    ):
+        digest = POST_KDA_ASC_SOURCE
+        identity = dict(identity, source=_with_overlay(digest))
+    if digest == POST_KDA_ASC_SOURCE and op in PUBLIC_212_UNCHANGED:
+        digest = PUBLIC_212_SOURCE
+        identity = dict(identity, source=_with_overlay(digest))
     if digest == PUBLIC_212_SOURCE and op in PUBLIC_212_UNCHANGED:
         digest = UPSTREAM12_SOURCE
         identity = dict(identity, source=_with_overlay(digest))
