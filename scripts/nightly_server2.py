@@ -60,11 +60,10 @@ def select_operators(selection, requested):
 
 
 def fd_visibility_failure(code, guard):
-    """Only a completed workload with a pure FD-permission observation failure can retry."""
+    """Only a completed workload with a pure transient visibility gap can retry."""
     failure = guard.get("failure_snapshot", {})
     sample = failure.get("sample", {})
-    errors = sample.get("proc_fd_errors", [])
-    return (
+    if not (
         code == guard.get("exit_code") == 78
         and guard.get("phase") == "finished"
         and guard.get("visibility_lost") is True
@@ -73,13 +72,29 @@ def fd_visibility_failure(code, guard):
         and guard.get("workload_completed") is True
         and guard.get("workload_exit_code") == 0
         and failure.get("kind") == "device_visibility_lost"
-        and sample.get("health") == {"rc": 0, "value": 0}
+    ):
+        return False
+    errors = sample.get("proc_fd_errors", [])
+    proc_fd_gap = (
+        sample.get("health") == {"rc": 0, "value": 0}
         and sample.get("pid_query_rc") == 0
         and sample.get("errors") == []
         and bool(errors)
         and all(e.get("errno") in (1, 13) for e in errors)
         and {e.get("pid") for e in errors} == set(sample.get("unreadable_proc_pids", []))
     )
+    probe_error = sample.get("probe_error")
+    probe_timeout_gap = (
+        sample.get("state") == "unknown"
+        and isinstance(probe_error, dict)
+        and probe_error.get("type") == "TimeoutExpired"
+        and not sample.get("errors")
+        and sample.get("health") is None
+        and sample.get("pid_query_rc") is None
+        and not sample.get("external_pids")
+        and not sample.get("external_fd_pids")
+    )
+    return proc_fd_gap or probe_timeout_gap
 
 
 def main():
