@@ -1,0 +1,16 @@
+{
+  "campaign": "H3-20261221-r1",
+  "description": "Baseline-only website overlay from baseline-master closeout",
+  "tileops_commit": "8a6fa75f084a9196b79e2236e8e20c4eeb1e6b21",
+  "baseline_catalog_commit": "d8fbdfec01089ab6757c219c9d72f27a07f63b97",
+  "ci_additional_baselines_commit": "0eede2e36cfdc4b2c8a831c48d2e1e8c76d9bf2b",
+  "ci_cache_commit": "63c58f4738f484009b6ae4d9da660212177663a8",
+  "version_lock_sha256": "764ba78e97c48d23ca004ace4c03f82536dd3fe8fba75702c1f933451138f875",
+  "baseline_rows_considered": 7736,
+  "baseline_rows_replaced": 7724,
+  "retired_rows_excluded": 12,
+  "tileops_unchanged": true,
+  "source_package": "reports/server3-preparation-20261201/phase2-execution/v2-pipeline/closeout-1221/package",
+  "published_at": "2026-12-21",
+  "note": "H3 uses a composite baseline source. No single Git commit represents all baseline measurements."
+}

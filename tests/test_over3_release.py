@@ -1,5 +1,4 @@
 """Release safety: scope isolation, honest API attribution and contract versions."""
-import hashlib
 import json
 from pathlib import Path
 
@@ -22,12 +21,10 @@ def test_over3_exact_release_scope_and_unchanged_measurements(snapshot):
     assert new_ids.isdisjoint(r["measurement_id"] for r in original)
     assert len({r["op"] for r in extra}) == 12
     assert all(r["samples"] == 15 and r["library"] == "torch-eager" for r in extra)
-    changed = [row for row in original if row.get("baseline_evidence", {}).get("campaign") == "over3-refresh-20261116"]
-    assert len(changed) == 2118
-    unchanged = [row for row in original if row not in changed]
-    assert len(unchanged) == 5605
-    assert hashlib.sha256(json.dumps(unchanged, sort_keys=True).encode()).hexdigest() == "3780906be973258c98c82ad662dded54bb8a83fb3c59c5bbd73017b679947612"
+    changed = [row for row in snapshot["rows"] if row.get("baseline_evidence", {}).get("source_campaign") == "H3-20261221-r1"]
+    assert len(changed) == 7724
     assert all(row["samples"] == 15 for row in changed)
+    assert all(row.get("tileops_verified") is True or row.get("tileops_latency_us") is None for row in changed)
 
 
 def test_cross_library_reuse_is_labelled_and_retired_native_ids_are_not_current(snapshot):
@@ -58,12 +55,13 @@ def test_changed_causal_state_contract_does_not_borrow_old_tileops_output(snapsh
 
 def test_real_measurement_protocols_and_input_identity_are_retained(snapshot):
     rows = snapshot["rows"] + snapshot["historical_rows"]
-    incoming = [x for x in rows if x.get("baseline_evidence", {}).get("campaign") == "over3-refresh-20261116"]
-    assert len(incoming) == 2119
-    assert sum(x["protocol"] == "experimental-baseline-full32-marker-session-v1" for x in incoming) == 921
-    assert sum(x["protocol"] == "ascend950-isolated-ffts-v3" for x in incoming) == 1198
-    assert all(len(x["baseline_evidence"]["input_payload_sha256"]) == 64 for x in incoming)
-    assert all(x["baseline_evidence"]["qualified_coverage_not_final_ratio"] for x in incoming)
+    incoming = [x for x in rows if x.get("baseline_evidence", {}).get("source_campaign") == "H3-20261221-r1"]
+    assert len(incoming) == 7724
+    assert sum(x["protocol"] == "ascend950-marker-session-v4" for x in incoming) == 4083
+    assert sum(x["protocol"] == "ascend950-isolated-ffts-v3" for x in incoming) == 3617
+    assert sum(x["protocol"] == "ascend950-isolated-ffts-v2" for x in incoming) == 24
+    assert all(len(x["baseline_evidence"]["guard_sha256"]) == 64 for x in incoming)
+    assert all(len(x["baseline_evidence"]["receipt_sha256"]) == 64 for x in incoming)
 
 
 def test_renderer_normalizes_parameter_infinity_but_rejects_bad_latency(tmp_path, monkeypatch):
@@ -97,7 +95,7 @@ def test_published_download_is_strict_json():
         raise ValueError(f"Non-JSON constant: {value}")
 
     data = json.loads(path.read_text(), parse_constant=reject_non_json_constant)
-    assert data["baseline_release"] == "over3-refresh-20261116+upstream12-20261125+torch-compile-20261204+public-overloads-20261207+retire-moe-permute-align-eager-20261215"
+    assert data["baseline_release"] == "h3-deep-nightly-20261221-r1+preserve-tileops"
 
 def test_compile_release_has_unique_contracts_receipts_and_windows(snapshot):
     rows = snapshot["rows"][7823:8875]
