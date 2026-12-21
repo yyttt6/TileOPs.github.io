@@ -1,0 +1,40 @@
+name: Ascend 950 README badge
+
+on:
+  workflow_run:
+    workflows: ["Official Ascend 950 nightly", "Deploy docs", "Refresh official performance pages"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ascend950-readme-badge
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      github.repository == 'yyttt6/TileOPs.github.io' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Compare the published workloads and update the badge
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin refs/heads/gh-pages:refs/remotes/origin/gh-pages refs/heads/stats:refs/remotes/origin/stats
+          git show origin/gh-pages:benchmarks/current-results.json > "$RUNNER_TEMP/current-results.json"
+          git worktree add --detach "$RUNNER_TEMP/stats" origin/stats
+          python3 scripts/nightly_badge.py "$RUNNER_TEMP/current-results.json" "$RUNNER_TEMP/stats"
+          cd "$RUNNER_TEMP/stats"
+          git add standing.json nightly-vs-baseline.json
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Refresh Ascend 950 vs best badge'
+            git push origin HEAD:refs/heads/stats
+          fi
