@@ -1,15 +1,11 @@
 {
-  "run_id": "50739100536",
-  "date": "2026-12-21T11:46:38.013156+00:00",
+  "run_id": "51400485840",
+  "date": "2026-12-24T14:06:10.951772+00:00",
   "baseline_release": "h3-deep-nightly-20261221-r1+preserve-tileops",
   "rated": 2375,
-  "ahead_or_level": 1964,
-  "behind": 411,
+  "ahead_or_level": 1971,
+  "behind": 404,
   "below": [
-    [
-      "AbsFwdOp",
-      "16M-float16"
-    ],
     [
       "AdaLayerNormFwdOp",
       "llama-8b-prefill-bfloat16"
@@ -31,20 +27,12 @@
       "hidden-state-prefill-float32"
     ],
     [
-      "AddFwdOp",
-      "llama-7b-ffn-bfloat16"
-    ],
-    [
       "AllFwdOp",
       "mask-validation-4k-bfloat16"
     ],
     [
       "AllFwdOp",
       "mask-validation-4k-float16"
-    ],
-    [
-      "AmaxFwdOp",
-      "3d-multidim-float16"
     ],
     [
       "AmaxFwdOp",
@@ -197,6 +185,10 @@
     [
       "BitwiseXorFwdOp",
       "hidden-state-prefill-int64"
+    ],
+    [
+      "BitwiseXorFwdOp",
+      "llama-7b-ffn-bool"
     ],
     [
       "BitwiseXorFwdOp",
@@ -416,7 +408,7 @@
     ],
     [
       "EqFwdOp",
-      "cnn-feat-broadcast-float16"
+      "cnn-feat-broadcast-bfloat16"
     ],
     [
       "EqFwdOp",
@@ -452,6 +444,10 @@
     ],
     [
       "ExpFwdOp",
+      "16M-float32"
+    ],
+    [
+      "ExpFwdOp",
       "256M-bfloat16"
     ],
     [
@@ -477,14 +473,6 @@
     [
       "FloorDivideFwdOp",
       "llama-7b-ffn-float32"
-    ],
-    [
-      "FloorFwdOp",
-      "16M-float16"
-    ],
-    [
-      "FloorFwdOp",
-      "256M-bfloat16"
     ],
     [
       "FusedAddLayerNormFwdOp",
@@ -656,10 +644,6 @@
     ],
     [
       "GeFwdOp",
-      "cnn-feat-broadcast-float16"
-    ],
-    [
-      "GeFwdOp",
       "cnn-feat-broadcast-float32"
     ],
     [
@@ -704,6 +688,10 @@
     ],
     [
       "GtFwdOp",
+      "cnn-feat-broadcast-float16"
+    ],
+    [
+      "GtFwdOp",
       "cnn-feat-broadcast-float32"
     ],
     [
@@ -731,10 +719,6 @@
       "llama-7b-ffn-float32"
     ],
     [
-      "GtFwdOp",
-      "llama-7b-hidden-float16"
-    ],
-    [
       "HardsigmoidFwdOp",
       "mbv3-se-gate-bfloat16"
     ],
@@ -755,6 +739,10 @@
       "mbv3-stage3-float16"
     ],
     [
+      "HardtanhFwdOp",
+      "bounded-conv-feat-float16"
+    ],
+    [
       "HyperConnectionHeadFwdOp",
       "dsv4-flash-t1"
     ],
@@ -765,10 +753,6 @@
     [
       "INT8DequantPerBlockFwdOp",
       "gpt-oss-prefill-bfloat16"
-    ],
-    [
-      "INT8QuantPerTokenGroupFwdOp",
-      "gpt-oss-20b-prefill-bfloat16"
     ],
     [
       "InstanceNormFwdOp",
@@ -905,6 +889,10 @@
     [
       "LeFwdOp",
       "cnn-feat-broadcast-bfloat16"
+    ],
+    [
+      "LeFwdOp",
+      "cnn-feat-broadcast-float16"
     ],
     [
       "LeFwdOp",
@@ -1084,10 +1072,6 @@
     ],
     [
       "LtFwdOp",
-      "cnn-feat-broadcast-float16"
-    ],
-    [
-      "LtFwdOp",
       "cnn-feat-broadcast-float32"
     ],
     [
@@ -1192,6 +1176,22 @@
     ],
     [
       "MaskedFillFwdOp",
+      "256M-bfloat16"
+    ],
+    [
+      "MaskedFillFwdOp",
+      "256M-float16"
+    ],
+    [
+      "MaskedFillFwdOp",
+      "256M-number-bfloat16"
+    ],
+    [
+      "MaskedFillFwdOp",
+      "256M-number-float16"
+    ],
+    [
+      "MaskedFillFwdOp",
       "attn-padding-bool-bool"
     ],
     [
@@ -1224,10 +1224,6 @@
     ],
     [
       "MaximumFwdOp",
-      "hidden-state-prefill-float32"
-    ],
-    [
-      "MaximumFwdOp",
       "linear-bias-bfloat16"
     ],
     [
@@ -1241,6 +1237,10 @@
     [
       "MaximumFwdOp",
       "llama-7b-ffn-float16"
+    ],
+    [
+      "MaximumFwdOp",
+      "llama-7b-hidden-float16"
     ],
     [
       "MaximumFwdOp",
@@ -1296,11 +1296,15 @@
     ],
     [
       "MoEGroupedGEMMFwdOp",
+      "qwen3-30b-ep8-decode-bfloat16"
+    ],
+    [
+      "MoEGroupedGEMMFwdOp",
       "qwen3-30b-ep8-routed256-bfloat16"
     ],
     [
       "MulFwdOp",
-      "hidden-state-prefill-bfloat16"
+      "hidden-state-prefill-float16"
     ],
     [
       "MulFwdOp",
@@ -1309,10 +1313,6 @@
     [
       "MulFwdOp",
       "llama-7b-hidden-float16"
-    ],
-    [
-      "MulFwdOp",
-      "phi-2-ffn-float16"
     ],
     [
       "NeFwdOp",
@@ -1349,10 +1349,6 @@
     [
       "ProdFwdOp",
       "3d-non-last-axis-float16"
-    ],
-    [
-      "ProdFwdOp",
-      "mlp-intermediate-float32"
     ],
     [
       "RMSNormFwdOp",
@@ -1447,14 +1443,6 @@
       "16M-bfloat16"
     ],
     [
-      "RoundFwdOp",
-      "16M-float16"
-    ],
-    [
-      "RoundFwdOp",
-      "16M-float32"
-    ],
-    [
       "SSDChunkCumsumFwdOp",
       "mamba2-2p7b-float16"
     ],
@@ -1476,6 +1464,10 @@
     ],
     [
       "SigmoidFwdOp",
+      "16M-float16"
+    ],
+    [
+      "SignFwdOp",
       "16M-float16"
     ],
     [
@@ -1575,6 +1567,10 @@
       "quack-throughput-8192-float16"
     ],
     [
+      "SoftplusFwdOp",
+      "mlp-hidden-wide-bfloat16"
+    ],
+    [
       "StdFwdOp",
       "hidden-state-bfloat16"
     ],
@@ -1588,39 +1584,19 @@
     ],
     [
       "SubFwdOp",
-      "hidden-state-prefill-float16"
-    ],
-    [
-      "SubFwdOp",
       "hidden-state-prefill-float32"
-    ],
-    [
-      "SubFwdOp",
-      "llama-7b-ffn-bfloat16"
-    ],
-    [
-      "SubFwdOp",
-      "llama-7b-ffn-float16"
-    ],
-    [
-      "SubFwdOp",
-      "phi-2-ffn-float16"
     ],
     [
       "SumFwdOp",
       "hidden-state-dim0-bfloat16"
     ],
     [
-      "SumFwdOp",
-      "mlp-intermediate-float32"
-    ],
-    [
       "TopKSelectFwdOp",
       "ds-v32-topk-decode-b1"
     ],
     [
-      "TruncFwdOp",
-      "16M-bfloat16"
+      "VarFwdOp",
+      "hidden-state-bfloat16"
     ],
     [
       "VarMeanFwdOp",
@@ -1631,16 +1607,8 @@
       "hidden-state-biased-bfloat16"
     ],
     [
-      "VarMeanFwdOp",
-      "mlp-intermediate-float32"
-    ],
-    [
       "VectorNormFwdOp",
       "inf-hidden-state-float16"
-    ],
-    [
-      "VectorNormFwdOp",
-      "inf-mlp-intermediate-float32"
     ],
     [
       "VectorNormFwdOp",
@@ -1656,12 +1624,16 @@
     ],
     [
       "WhereFwdOp",
-      "16M-float16"
+      "256M-bfloat16"
+    ],
+    [
+      "WhereFwdOp",
+      "256M-float16"
     ]
   ],
   "previous": {
-    "run_id": "50659840064",
-    "date": "2026-12-20T20:30:45.887086+00:00",
+    "run_id": "50739100536",
+    "date": "2026-12-21T11:46:38.013156+00:00",
     "below": [
       [
         "AbsFwdOp",
@@ -1685,19 +1657,11 @@
       ],
       [
         "AddFwdOp",
-        "hidden-state-prefill-float16"
-      ],
-      [
-        "AddFwdOp",
         "hidden-state-prefill-float32"
       ],
       [
         "AddFwdOp",
         "llama-7b-ffn-bfloat16"
-      ],
-      [
-        "AddFwdOp",
-        "llama-7b-ffn-float16"
       ],
       [
         "AllFwdOp",
@@ -1756,60 +1720,8 @@
         "audio-downsample-float32"
       ],
       [
-        "BMMFP8FwdOp",
-        "mha-decode-pv-float8_e4m3fn-bfloat16"
-      ],
-      [
-        "BMMFP8FwdOp",
-        "mha-decode-pv-nk-float8_e4m3fn-bfloat16"
-      ],
-      [
-        "BMMFP8FwdOp",
-        "mha-decode-qk-float8_e4m3fn-bfloat16"
-      ],
-      [
-        "BMMFP8FwdOp",
-        "mha-decode-qk-nk-float8_e4m3fn-bfloat16"
-      ],
-      [
-        "BMMFP8FwdOp",
-        "moe-prefill-float8_e4m3fn-bfloat16"
-      ],
-      [
-        "BMMFP8FwdOp",
-        "moe-prefill-nk-float8_e4m3fn-bfloat16"
-      ],
-      [
-        "BMMFP8FwdOp",
-        "square-1k-float8_e4m3fn-bfloat16"
-      ],
-      [
-        "BMMFP8FwdOp",
-        "square-1k-float8_e4m3fn-float16"
-      ],
-      [
-        "BMMFP8FwdOp",
-        "square-1k-nk-float8_e4m3fn-bfloat16"
-      ],
-      [
-        "BMMFP8FwdOp",
-        "square-2k-float8_e4m3fn-bfloat16"
-      ],
-      [
-        "BMMFP8FwdOp",
-        "square-2k-nk-float8_e4m3fn-bfloat16"
-      ],
-      [
         "BMMFwdOp",
         "moe-prefill-bfloat16"
-      ],
-      [
-        "BMMFwdOp",
-        "square-1k-bfloat16"
-      ],
-      [
-        "BMMFwdOp",
-        "square-1k-float16"
       ],
       [
         "BMMFwdOp",
@@ -1864,6 +1776,10 @@
         "16M-int64"
       ],
       [
+        "BitwiseNotFwdOp",
+        "256M-int32"
+      ],
+      [
         "BitwiseOrFwdOp",
         "cnn-feat-broadcast-bool"
       ],
@@ -1910,10 +1826,6 @@
       [
         "BitwiseXorFwdOp",
         "hidden-state-prefill-int64"
-      ],
-      [
-        "BitwiseXorFwdOp",
-        "llama-7b-ffn-bool"
       ],
       [
         "BitwiseXorFwdOp",
@@ -2053,10 +1965,6 @@
       ],
       [
         "Conv2dFwdOp",
-        "classifier-1x1-float16"
-      ],
-      [
-        "Conv2dFwdOp",
         "deeplabv3-aspp-float16"
       ],
       [
@@ -2117,10 +2025,6 @@
       ],
       [
         "DeltaNetFwdOp",
-        "prefill-3000-bfloat16"
-      ],
-      [
-        "DeltaNetFwdOp",
         "prefill-8k-bfloat16"
       ],
       [
@@ -2138,6 +2042,10 @@
       [
         "DivFwdOp",
         "llama-7b-ffn-bfloat16"
+      ],
+      [
+        "EqFwdOp",
+        "cnn-feat-broadcast-float16"
       ],
       [
         "EqFwdOp",
@@ -2165,15 +2073,11 @@
       ],
       [
         "EqFwdOp",
-        "llama-7b-ffn-float32"
+        "llama-7b-hidden-float16"
       ],
       [
         "EqFwdOp",
         "phi-2-ffn-float16"
-      ],
-      [
-        "ExpFwdOp",
-        "16M-bfloat16"
       ],
       [
         "ExpFwdOp",
@@ -2205,19 +2109,15 @@
       ],
       [
         "FloorFwdOp",
-        "16M-bfloat16"
+        "16M-float16"
       ],
       [
         "FloorFwdOp",
-        "16M-float16"
+        "256M-bfloat16"
       ],
       [
         "FusedAddLayerNormFwdOp",
         "llama-13b-prefill-float32"
-      ],
-      [
-        "FusedAddLayerNormFwdOp",
-        "llama-8b-prefill-float16"
       ],
       [
         "FusedAddRMSNormFwdOp",
@@ -2289,26 +2189,6 @@
       ],
       [
         "GEMMFP8FwdOp",
-        "ds-v3-decode-qkv-a-2d-float8_e4m3fn-bfloat16"
-      ],
-      [
-        "GEMMFP8FwdOp",
-        "ds-v3-decode-qkv-a-float8_e4m3fn-bfloat16"
-      ],
-      [
-        "GEMMFP8FwdOp",
-        "ds-v3-decode-qkv-a-float8_e4m3fn-float16"
-      ],
-      [
-        "GEMMFP8FwdOp",
-        "ds-v3-kv-a-m128-s128-float8_e4m3fn-bfloat16"
-      ],
-      [
-        "GEMMFP8FwdOp",
-        "ds-v3-kv-b-m4096-s128-float8_e4m3fn-bfloat16"
-      ],
-      [
-        "GEMMFP8FwdOp",
         "ds-v3-m1-down-2d-float8_e4m3fn-bfloat16"
       ],
       [
@@ -2324,34 +2204,6 @@
         "ds-v3-m8-down-float8_e4m3fn-bfloat16"
       ],
       [
-        "GEMMFP8FwdOp",
-        "ds-v3-mlp-up-m128-s128-float8_e4m3fn-bfloat16"
-      ],
-      [
-        "GEMMFP8FwdOp",
-        "ds-v3-o-proj-m128-s128-float8_e4m3fn-bfloat16"
-      ],
-      [
-        "GEMMFP8FwdOp",
-        "ds-v3-prefill-down-2d-float8_e4m3fn-bfloat16"
-      ],
-      [
-        "GEMMFP8FwdOp",
-        "ds-v3-prefill-down-float8_e4m3fn-bfloat16"
-      ],
-      [
-        "GEMMFP8FwdOp",
-        "ds-v3-prefill-qkv-a-2d-float8_e4m3fn-bfloat16"
-      ],
-      [
-        "GEMMFP8FwdOp",
-        "ds-v3-prefill-qkv-a-float8_e4m3fn-bfloat16"
-      ],
-      [
-        "GEMMFP8FwdOp",
-        "ds-v3-q-b-m128-s128-float8_e4m3fn-bfloat16"
-      ],
-      [
         "GEMMFwdOp",
         "ds-v3-prefill-down-bfloat16"
       ],
@@ -2365,51 +2217,7 @@
       ],
       [
         "GEMMINT8W8A8FwdOp",
-        "llama3-70b-qkv-b1-bfloat16"
-      ],
-      [
-        "GEMMINT8W8A8FwdOp",
         "llama3-8b-decode-down-bfloat16"
-      ],
-      [
-        "GEMMINT8W8A8FwdOp",
-        "llama3-8b-decode-qkv-bfloat16"
-      ],
-      [
-        "GEMMINT8W8A8FwdOp",
-        "llama3-8b-down-b1-bfloat16"
-      ],
-      [
-        "GEMMINT8W8A8FwdOp",
-        "llama3-8b-down-b64-bfloat16"
-      ],
-      [
-        "GEMMINT8W8A8FwdOp",
-        "llama3-8b-prefill-down-bfloat16"
-      ],
-      [
-        "GEMMINT8W8A8FwdOp",
-        "llama3-8b-prefill-qkv-bfloat16"
-      ],
-      [
-        "GEMMINT8W8A8FwdOp",
-        "qwen2.5-72b-down-b1-bfloat16"
-      ],
-      [
-        "GEMMINT8W8A8FwdOp",
-        "qwen2.5-72b-down-b64-bfloat16"
-      ],
-      [
-        "GEMMINT8W8A8FwdOp",
-        "qwen2.5-72b-prefill-down-bfloat16"
-      ],
-      [
-        "GEMMINT8W8A8FwdOp",
-        "qwen2.5-7b-down-b1-bfloat16"
-      ],
-      [
-        "GEMMINT8W8A8FwdOp",
-        "qwen2.5-7b-down-b64-bfloat16"
       ],
       [
         "GLAFwdOp",
@@ -2477,10 +2285,6 @@
       ],
       [
         "GeFwdOp",
-        "cnn-feat-broadcast-bfloat16"
-      ],
-      [
-        "GeFwdOp",
         "cnn-feat-broadcast-float16"
       ],
       [
@@ -2528,8 +2332,8 @@
         "moe-dgrad-float16"
       ],
       [
-        "GroupedGEMMFwdOp",
-        "moe-wgrad-float16"
+        "GtFwdOp",
+        "cnn-feat-broadcast-float32"
       ],
       [
         "GtFwdOp",
@@ -2729,7 +2533,7 @@
       ],
       [
         "LeFwdOp",
-        "cnn-feat-broadcast-float16"
+        "cnn-feat-broadcast-bfloat16"
       ],
       [
         "LeFwdOp",
@@ -2810,6 +2614,10 @@
       [
         "LogSumExpFwdOp",
         "attn-weights-32k-bfloat16"
+      ],
+      [
+        "LogSumExpFwdOp",
+        "attn-weights-4k-float16"
       ],
       [
         "LogSumExpFwdOp",
@@ -2905,7 +2713,7 @@
       ],
       [
         "LtFwdOp",
-        "cnn-feat-broadcast-bfloat16"
+        "cnn-feat-broadcast-float16"
       ],
       [
         "LtFwdOp",
@@ -3016,10 +2824,6 @@
         "attn-padding-bool-bool"
       ],
       [
-        "MaxPool1dFwdOp",
-        "textcnn-global-float16"
-      ],
-      [
         "MaxPool1dIndicesFwdOp",
         "textcnn-global-float16"
       ],
@@ -3066,10 +2870,6 @@
       [
         "MaximumFwdOp",
         "llama-7b-ffn-float16"
-      ],
-      [
-        "MaximumFwdOp",
-        "llama-7b-hidden-float16"
       ],
       [
         "MaximumFwdOp",
@@ -3125,18 +2925,6 @@
       ],
       [
         "MoEGroupedGEMMFwdOp",
-        "ds-v3-ep8-masked-bfloat16"
-      ],
-      [
-        "MoEGroupedGEMMFwdOp",
-        "ds-v3-prefill-down-bfloat16"
-      ],
-      [
-        "MoEGroupedGEMMFwdOp",
-        "ds-v3-prefill-mlp-up-bfloat16"
-      ],
-      [
-        "MoEGroupedGEMMFwdOp",
         "qwen3-30b-ep8-routed256-bfloat16"
       ],
       [
@@ -3145,15 +2933,15 @@
       ],
       [
         "MulFwdOp",
-        "hidden-state-prefill-float16"
-      ],
-      [
-        "MulFwdOp",
         "hidden-state-prefill-float32"
       ],
       [
         "MulFwdOp",
         "llama-7b-hidden-float16"
+      ],
+      [
+        "MulFwdOp",
+        "phi-2-ffn-float16"
       ],
       [
         "NeFwdOp",
@@ -3209,6 +2997,10 @@
       ],
       [
         "RMSNormFwdOp",
+        "llama-70b-prefill-float16"
+      ],
+      [
+        "RMSNormFwdOp",
         "llama-8b-decode-bfloat16"
       ],
       [
@@ -3242,6 +3034,14 @@
       [
         "RMSNormFwdOp",
         "quack-throughput-4096-float16"
+      ],
+      [
+        "RMSNormFwdOp",
+        "quack-throughput-512-bfloat16"
+      ],
+      [
+        "RMSNormFwdOp",
+        "quack-throughput-512-float16"
       ],
       [
         "RMSNormFwdOp",
@@ -3280,6 +3080,10 @@
         "16M-float16"
       ],
       [
+        "RoundFwdOp",
+        "16M-float32"
+      ],
+      [
         "SSDChunkCumsumFwdOp",
         "mamba2-2p7b-float16"
       ],
@@ -3301,10 +3105,6 @@
       ],
       [
         "SigmoidFwdOp",
-        "16M-float16"
-      ],
-      [
-        "SignFwdOp",
         "16M-float16"
       ],
       [
@@ -3429,6 +3229,10 @@
       ],
       [
         "SubFwdOp",
+        "llama-7b-ffn-float16"
+      ],
+      [
+        "SubFwdOp",
         "phi-2-ffn-float16"
       ],
       [
@@ -3445,7 +3249,7 @@
       ],
       [
         "TruncFwdOp",
-        "16M-float16"
+        "16M-bfloat16"
       ],
       [
         "VarMeanFwdOp",
@@ -3454,6 +3258,10 @@
       [
         "VarMeanFwdOp",
         "hidden-state-biased-bfloat16"
+      ],
+      [
+        "VarMeanFwdOp",
+        "mlp-intermediate-float32"
       ],
       [
         "VectorNormFwdOp",
