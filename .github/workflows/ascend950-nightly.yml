@@ -220,7 +220,7 @@ jobs:
             [[ "$RESUME_RUN_ID" =~ ^[0-9]+$ ]] || exit 1
             resume_args=(--resume "/opt/tileops-ci/nightly-server2-20261103/evidence/official-950-${RESUME_RUN_ID}-1")
           fi
-          python scripts/nightly_server2.py "${resume_args[@]}" \
+          exec python scripts/nightly_server2.py "${resume_args[@]}" \
             --source measured-tileops --previous-snapshot previous-snapshot --operators "$NIGHTLY_OPERATORS" \
             --output "/opt/tileops-ci/nightly-server2-20261103/evidence/official-950-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
       - name: Recover an existing validated snapshot without device access
@@ -240,9 +240,20 @@ jobs:
           path: /opt/tileops-ci/nightly-server2-20261103/evidence/official-950-${{ github.run_id }}-${{ github.run_attempt }}/snapshot
           retention-days: 90
           if-no-files-found: error
+      - name: Save controller state
+        if: always() && inputs.validate_sources_only != true && inputs.publish_snapshot_run_id == ''
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          name: ascend950-controller-state
+          if-no-files-found: ignore
+          path: |
+            /opt/tileops-ci/nightly-server2-20261103/evidence/official-950-${{ github.run_id }}-${{ github.run_attempt }}/guard-events.jsonl
+            /opt/tileops-ci/nightly-server2-20261103/evidence/official-950-${{ github.run_id }}-${{ github.run_attempt }}/receipts.json
       - name: Preserve raw evidence, including failed runs
         uses: actions/upload-artifact@v4
-        if: always() && inputs.validate_sources_only != true && inputs.publish_snapshot_run_id == ''
+        if: always() && !cancelled() && inputs.validate_sources_only != true && inputs.publish_snapshot_run_id == ''
         continue-on-error: true
         timeout-minutes: 20
         with:

@@ -12,6 +12,16 @@ import time
 from pathlib import Path
 
 from ascend950_snapshot import seal
+from guard_policy import (
+    cancellation,
+    event,
+    fd_visibility_failure,
+    guarded,
+    valid_guard,
+    valid_segment,
+    verify_environment,
+    verify_report,
+)
 from nightly_snapshot import build_cache, receipt_directory, validate
 
 HERE = Path(__file__).resolve().parent
@@ -26,6 +36,7 @@ def write(path, value):
 def identity(commit):
     files = [
         HERE / "device_batch.py",
+        HERE / "guard_policy.py",
         HERE / "nightly_support/session_profile.py",
         HERE / "precompile.py",
         HERE / "nightly_device.py",
@@ -59,44 +70,6 @@ def select_operators(selection, requested):
     return ops
 
 
-def fd_visibility_failure(code, guard):
-    """Only a completed workload with a pure transient visibility gap can retry."""
-    failure = guard.get("failure_snapshot", {})
-    sample = failure.get("sample", {})
-    if not (
-        code == guard.get("exit_code") == 78
-        and guard.get("phase") == "finished"
-        and guard.get("visibility_lost") is True
-        and guard.get("conflict_detected") is False
-        and guard.get("performance_valid") is False
-        and guard.get("workload_completed") is True
-        and guard.get("workload_exit_code") == 0
-        and failure.get("kind") == "device_visibility_lost"
-    ):
-        return False
-    errors = sample.get("proc_fd_errors", [])
-    proc_fd_gap = (
-        sample.get("health") == {"rc": 0, "value": 0}
-        and sample.get("pid_query_rc") == 0
-        and sample.get("errors") == []
-        and bool(errors)
-        and all(e.get("errno") in (1, 13) for e in errors)
-        and {e.get("pid") for e in errors} == set(sample.get("unreadable_proc_pids", []))
-    )
-    probe_error = sample.get("probe_error")
-    probe_timeout_gap = (
-        sample.get("state") == "unknown"
-        and isinstance(probe_error, dict)
-        and probe_error.get("type") == "TimeoutExpired"
-        and not sample.get("errors")
-        and sample.get("health") is None
-        and sample.get("pid_query_rc") is None
-        and not sample.get("external_pids")
-        and not sample.get("external_fd_pids")
-    )
-    return proc_fd_gap or probe_timeout_gap
-
-
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--source", type=Path, required=True)
@@ -109,6 +82,16 @@ def main():
     a.source = a.source.resolve()
     out = a.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
+    with cancellation(out):
+        try:
+            return measure(a, out)
+        except Exception as exc:
+            event(out, "failed", reason=str(exc)[:300], error=type(exc).__name__)
+            raise
+
+
+def measure(a, out):
+    verify_environment()
     assert os.environ["GITHUB_REPOSITORY"] == "yyttt6/TileOPs.github.io"
     assert os.environ["GITHUB_REF"] == "refs/heads/main"
     commit = subprocess.check_output(
@@ -134,6 +117,20 @@ def main():
             "Checkpoint environment mismatch"
         )
         prior = json.loads((a.resume / "receipts.json").read_text())
+        # Only re-use independently verified, byte-identical checkpoints.
+        for op, r in prior.items():
+            if r.get("guard_exit_code") != 0:
+                continue
+            g = r.get("guard_metadata", {})
+            path = Path(r["guard_receipt"]).resolve()
+            if not (
+                valid_guard(g)
+                and path.is_relative_to(a.resume)
+                and hashlib.sha256(path.read_bytes()).hexdigest() == r["guard_sha256"]
+                and json.loads(path.read_bytes()) == g
+                and g["owner"] == f"nightly/{r['measurement_run_id']}/{r['batch']}"
+            ):
+                raise ValueError(f"Unverified checkpoint for {op}")
     start = time.monotonic()
     started = datetime.datetime.now(datetime.timezone.utc).isoformat()
     timings = []
@@ -163,7 +160,7 @@ def main():
         ]
         t = time.monotonic()
         with (out / f"{op}-attempt{attempt}.log").open("x") as log:
-            r = subprocess.run(command, cwd=a.source, stdout=log, stderr=subprocess.STDOUT)
+            r = guarded(command, cwd=a.source, stdout=log, stderr=subprocess.STDOUT)
         timings.append(
             dict(
                 op=op,
@@ -186,6 +183,7 @@ def main():
         and listing_guard.is_file()
         and fd_visibility_failure(code, json.loads(listing_guard.read_bytes()))
     ):
+        event(out, "retry", op="__list__")
         listing = out / "__list__-attempt1.json"
         code = run("__list__", listing, attempt=1)
     assert code == 0, f"Nightly registration failed (guard {code})"
@@ -197,7 +195,7 @@ def main():
 
     receipts = {}
     measured = []
-    failures = []
+
     frozen_sources = None
     live = {}
     batch_number = 0
@@ -205,6 +203,7 @@ def main():
     def measure_batch(names, label, *, retry=False):
         outputs = {name: out / (f"{name}-retry1" if retry else name) for name in names}
         owner = f"nightly/{os.environ['GITHUB_RUN_ID']}/{label}"
+        event(out, "retry" if retry else "batch", batch=label, operators=names)
         report = run_batch(
             a.source,
             [dict(op=name, output=str(path)) for name, path in outputs.items()],
@@ -265,6 +264,20 @@ def main():
             )
             live[name] = receipts[name] = receipt
         write(out / "receipts.json", receipts)
+        verify_report(report, out / f"{label}.summary.json", owner)
+        if set(records) != set(names) or any(
+            value.get("exit_code", 0) or value.get("fatal") for value in records.values()
+        ):
+            raise ValueError(f"{label}: failed worker, stopped after checkpoint")
+        for name in names:
+            result = receipts.get(name, {}).get("result", {})
+            if (
+                result.get("status") != "passed"
+                or result.get("failed") != 0
+                or result.get("source_changed") is not False
+            ):
+                raise ValueError(f"{label}: unsafe result for {name}")
+        event(out, "batch_checked", batch=label, code=report["code"])
 
     for op_index, op in enumerate(ops):
         saved = prior.get(op, {})
@@ -316,6 +329,7 @@ def main():
                 result.get("status") == "passed"
                 and result.get("failed") == 0
                 and result.get("source_changed") is False
+                and not valid_segment(receipt["guard_metadata"], op)
                 and fd_visibility_failure(receipt["guard_exit_code"], receipt["guard_metadata"])
             ):
                 # Never accept the invalid samples. Rerun this operator once, under a new guard.
@@ -325,8 +339,10 @@ def main():
             code, result = receipt["guard_exit_code"], receipt["result"]
             receipts[op] = receipt
 
-        if code or result.get("status") != "passed":
-            failures.append(op)
+        if (code and not valid_segment(receipt["guard_metadata"], op)) or result.get(
+            "status"
+        ) != "passed":
+            raise ValueError(f"{op}: no valid receipt after bounded retry (guard {code})")
         else:
             sources = json.loads((target / "sources.json").read_text())
             if frozen_sources is None:
@@ -372,7 +388,9 @@ def main():
                 measured.append(row)
         write(out / "receipts.json", receipts)
         print(op, result.get("passed"), result.get("failed"), "guard", code, flush=True)
-    assert not failures, f"Failed operators; no publication: {failures}"
+    assert set(receipts) == set(ops) and len(measured) == sum(
+        len(selection["cases"][op]) for op in ops
+    )
     snapshot = out / "snapshot"
     snapshot.mkdir()
     base = json.loads((HERE.parent / "data/baseline-cache/snapshot.json").read_text())
@@ -432,6 +450,7 @@ def main():
         write(snapshot / f"{name}.json", value)
     seal(snapshot)
     validate(snapshot)
+    event(out, "validated", cases=len(measured), operators=len(ops))
     print(json.dumps(meta), flush=True)
 
 

@@ -243,10 +243,16 @@ def validate(path):
     assert set(receipts) == set(meta["operators"]) == {r["op"] for r in measured}
     for op, receipt in receipts.items():
         assert {r["case_id"] for r in measured if r["op"] == op} == set(meta["case_ids"][op])
-        assert receipt["guard_exit_code"] == 0
+        from guard_policy import valid_guard, valid_segment
+
+        g = receipt.get("guard_metadata", {})
+        partial = receipt["guard_exit_code"] == 78 and valid_segment(g, op)
+        assert receipt["guard_exit_code"] == 0 or partial
+        if "observation_schema" in g:
+            assert valid_guard(g) or partial
         if meta["measurement_protocol"] == ADAPTIVE_PROTOCOL:
             guard = receipt["guard_metadata"]
-            assert guard["exit_code"] == 0 and guard["performance_valid"] is True
+            assert (guard["exit_code"] == 0 and guard["performance_valid"] is True) or partial
             assert guard["workload_completed"] is True
             measurement_run = receipt.get("measurement_run_id", meta["run_id"])
             if str(measurement_run) != str(meta["run_id"]):

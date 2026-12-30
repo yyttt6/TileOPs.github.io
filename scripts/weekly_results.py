@@ -143,8 +143,15 @@ def report_status(counts):
     return "Skipped"
 
 
-def valid_receipt(r):
+def valid_receipt(r, op=None):
+    from guard_policy import valid_guard, valid_segment
+
     g = r.get("guard_metadata") or {}
+    if "observation_schema" in g:
+        return (r.get("result") or {}).get("source_changed") is False and (
+            (r.get("guard_exit_code") == 0 and valid_guard(g))
+            or (r.get("guard_exit_code") == 78 and op and valid_segment(g, op))
+        )
     return (
         r.get("guard_exit_code") == 0
         and g.get("exit_code") == 0
@@ -162,7 +169,7 @@ def op_results(folder, op, family, descriptors, measurements, receipt, groups, l
     acc, perf = {}, defaultdict(list)
     acc_counts, perf_counts = Counter(), Counter()
     acc_log, perf_log, errors = [], [], []
-    guarded = valid_receipt(receipt)
+    guarded = valid_receipt(receipt, op)
     for cid, (dtype, inputs, shapes, params) in descriptors.items():
         row = measurements.get(cid, {})
         if row and (row["op"] != op or normalize(row["params"]) != params):
@@ -461,7 +468,7 @@ def archive_report(evidence, source, baseline, toolchain, destination, run_id, a
             if file.is_file():
                 for line in file.read_text().splitlines():
                     v = json.loads(line)
-                    if valid_receipt(receipts.get(op, {})) and v.get("status") == "passed":
+                    if valid_receipt(receipts.get(op, {}), op) and v.get("status") == "passed":
                         v["raw_replayed"] = len(replay_coverage(v["measurement"])) == 15
                     rows[op][v["case_id"]] = v
     timing = read(evidence / "timing.json")

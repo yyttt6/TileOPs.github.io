@@ -111,6 +111,7 @@ def test_other_guard_failures_stay_invalid(changes):
         "transient",
         "transient-timeout",
         "persistent",
+        "segment",
         "list-gap",
         "list-timeout",
         "list-persistent",
@@ -155,7 +156,8 @@ def test_batches_checkpoint_complete_guards_and_restart_untouched_work(
             return SimpleNamespace(returncode=78)
         return SimpleNamespace(returncode=0)
 
-    monkeypatch.setattr(controller.subprocess, "run", listing)
+    monkeypatch.setattr(controller, "guarded", listing)
+    monkeypatch.setattr(controller, "verify_environment", lambda: None)
     calls = []
 
     def batch(src, jobs, root, label, owner, **kwargs):
@@ -198,6 +200,34 @@ def test_batches_checkpoint_complete_guards_and_restart_untouched_work(
             code = 78
             gap = probe_timeout_gap() if fault == "transient-timeout" else fd_gap()
             guard = dict(gap, owner=owner)
+        guard.update(
+            observation_schema=2,
+            reserved_logical_devices=[5],
+            observed_workload_cards=[5],
+            visible_logical_devices=[5],
+        )
+        if code == 0:
+            guard.update(
+                phase="finished",
+                workload_exit_code=0,
+                visibility_lost=False,
+                conflict_detected=False,
+            )
+        if fault == "segment" and len(calls) == 1:
+            import hashlib
+
+            code = 78
+            summary = root / f"{label}.summary.json"
+            summary.write_bytes(b"{}")
+            guard.update(fd_gap())
+            guard.update(
+                segments={
+                    o: dict(begin_ns=i * 10 + 2, end_ns=i * 10 + 8, valid=i != 3)
+                    for i, o in enumerate(ops[:8])
+                },
+                observation_gaps_ns=[[31, 39]],
+                summary_sha256=hashlib.sha256(b"{}").hexdigest(),
+            )
         return dict(
             code=code,
             seconds=1,
@@ -222,18 +252,43 @@ def test_batches_checkpoint_complete_guards_and_restart_untouched_work(
     ]:
         monkeypatch.setenv(name, value)
     monkeypatch.setattr(sys, "argv", ["nightly", "--source", str(source), "--output", str(out)])
-    success = fault in {"none", "transient", "transient-timeout", "list-gap", "list-timeout"}
+    success = fault in {
+        "segment",
+        "none",
+        "transient",
+        "transient-timeout",
+        "list-gap",
+        "list-timeout",
+    }
     if success:
         controller.main()
     else:
-        with pytest.raises(AssertionError):
+        with pytest.raises((AssertionError, ValueError)):
             controller.main()
     assert len(list_calls) == (2 if fault.startswith("list-") else 1)
     if fault == "list-persistent":
         assert not calls and not (out / "snapshot").exists()
         return
     receipts = json.loads((out / "receipts.json").read_text())
+    if not success:
+        assert not (out / "snapshot").exists()
+        assert not any(ops[8] in batch_ops for batch_ops in calls)
+        assert len(calls) == (2 if fault == "persistent" else 1)
+        assert "failed" in (out / "guard-events.jsonl").read_text()
+        if fault == "persistent":
+            assert len(receipts[ops[0]]["attempts"]) == 2
+        if fault == "guard":
+            assert all(v["guard_exit_code"] == 78 for v in receipts.values())
+        if fault == "numeric":
+            assert receipts[ops[0]]["result"]["failed"] == 1
+        return
     assert set(receipts) == set(ops)
+    if fault == "segment":
+        assert calls == [ops[:8], [ops[3]], ops[8:]]
+        assert receipts[ops[3]]["selected_attempt"] == 1
+        assert receipts[ops[2]]["guard_exit_code"] == 78
+        assert (out / "snapshot").exists()
+        return
     assert (out / "snapshot").exists() == success
     if fault in {"transient", "transient-timeout", "persistent"}:
         retried = ops[:8] if fault in {"transient", "transient-timeout"} else ops
@@ -253,7 +308,15 @@ def test_batches_checkpoint_complete_guards_and_restart_untouched_work(
             )
     else:
         assert len(calls) == 2
-    if fault == "numeric":
-        assert calls[1] == ops[1:] and receipts[ops[0]]["result"]["failed"] == 1
-    if fault == "guard":
-        assert all(v["guard_exit_code"] == 78 for v in receipts.values())
+
+
+def test_mixed_fd_gap():
+    g = fd_gap()
+    sample = g["failure_snapshot"]["sample"]
+    sample["proc_fd_errors"] += [
+        dict(pid=p, errno=13, decision="ssh_transport_verified_by_lineage_and_dsmi")
+        for p in (11, 12, 13, 14)
+    ]
+    assert controller.fd_visibility_failure(78, g)
+    sample["proc_fd_errors"].append(dict(pid=71, errno=13))
+    assert not controller.fd_visibility_failure(78, g)
